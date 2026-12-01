@@ -5,3 +5,4 @@ tests/fixtures/consumer/logic/target/
 ui-src/node_modules/
 logic.wasm
 __pycache__/
+fake/logic/target/

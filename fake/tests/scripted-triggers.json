@@ -1,0 +1,39 @@
+{
+  "steps": [
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "unavailable",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "scripted-basis-refused",
+          "claim": "[[basis-refused]]",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "basis-refused"
+      }
+    }
+  ]
+}

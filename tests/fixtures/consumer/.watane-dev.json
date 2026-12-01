@@ -1,5 +1,5 @@
 {
   "local_providers": {
-    "system-one": "../../.."
+    "system-one": "../../../fake"
   }
 }
