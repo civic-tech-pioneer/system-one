@@ -529,6 +529,57 @@
       "returns": {
         "err": "basis-refused"
       }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "scripted-basis-refused",
+          "claim": "[[basis-refused]]",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "basis-refused"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r2",
+          "claim": "Different claim",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "basis-refused"
+      }
+    },
+    {
+      "call": "judge.cancel",
+      "args": {
+        "id": "absent"
+      },
+      "returns": {
+        "err": "unknown-request-id"
+      }
     }
   ]
 }

@@ -41,8 +41,8 @@ it('edited_request_after_start_gets_a_fresh_id', async () => {
   const claim = root.querySelector('input[aria-label="Claim"]') as HTMLInputElement;
   claim.value = 'The bridge is safe'; claim.dispatchEvent(new InputEvent('input', { bubbles: true }));
   button('Send to judge').click();
-  await vi.waitFor(() => expect(calls).toHaveLength(2));
-  expect(calls[1].args.request.id).not.toBe(calls[0].args.request.id);
+  await vi.waitFor(() => expect(calls.filter(call => call.name === 'judge.start')).toHaveLength(2));
+  expect(calls.filter(call => call.name === 'judge.start')[1].args.request.id).not.toBe(calls[0].args.request.id);
 });
 it('unchanged_request_after_start_reuses_its_id', async () => {
   const { calls, button } = mount(async (_name, args) => ({ ok: args.request.id }));
@@ -97,8 +97,8 @@ it('send_after_verdict_gets_a_fresh_id', async () => {
   await vi.waitFor(() => expect(root.textContent).toContain('Verdict ready.'));
   await vi.waitFor(() => expect(button('Send to judge').disabled).toBe(false));
   button('Send to judge').click();
-  await vi.waitFor(() => expect(calls).toHaveLength(3));
-  expect(calls[2].args.request.id).not.toBe(calls[0].args.request.id);
+  await vi.waitFor(() => expect(calls.filter(call => call.name === 'judge.start')).toHaveLength(2));
+  expect(calls.filter(call => call.name === 'judge.start')[1].args.request.id).not.toBe(calls[0].args.request.id);
 });
 
 it('new_request_releases_the_one_it_replaces', async () => {
@@ -113,4 +113,30 @@ it('new_request_releases_the_one_it_replaces', async () => {
   button('Send to judge').click();
   await vi.waitFor(() => expect(calls.filter(c => c.name === 'judge.start')).toHaveLength(2));
   expect(calls).toContainEqual({ name: 'judge.cancel', args: { id: first } });
+});
+
+it('refused_cancel_does_not_block_the_replacement_start', async () => {
+  const { root, calls, button } = mount(async (name, args) => name === 'judge.start'
+    ? { ok: args.request.id }
+    : name === 'judge.poll' ? { ok: { ready: { stance: 'supports', score: 0.75, reasons: [] } } }
+    : { err: 'unknown-request-id' });
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(button('Poll result').disabled).toBe(false));
+  button('Poll result').click();
+  await vi.waitFor(() => expect(root.textContent).toContain('Verdict ready.'));
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(calls.filter(call => call.name === 'judge.start')).toHaveLength(2));
+  expect(calls.map(call => call.name)).toEqual(['judge.start', 'judge.poll', 'judge.cancel', 'judge.start']);
+});
+
+it('add_uses_the_next_free_basis_item_number', () => {
+  const { root, button } = mount(async () => ({ ok: null }));
+  button('Add item').click();
+  button('Add item').click();
+  const items = () => Array.from(root.querySelectorAll<HTMLInputElement>('input[aria-label$="ID"]')).map(input => input.value);
+  expect(items()).toEqual(['schedule', 'item-1', 'item-2']);
+  const second = root.querySelectorAll('fieldset.item')[1];
+  (second.querySelector('button') as HTMLButtonElement).click();
+  button('Add item').click();
+  expect(items()).toEqual(['schedule', 'item-2', 'item-1']);
 });
