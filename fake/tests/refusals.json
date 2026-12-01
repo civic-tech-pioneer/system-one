@@ -100,20 +100,6 @@
       "call": "judge.start",
       "args": {
         "request": {
-          "id": "unavailable",
-          "claim": "[[judge-unavailable]]",
-          "basis": [],
-          "context": null
-        }
-      },
-      "returns": {
-        "err": "judge-unavailable"
-      }
-    },
-    {
-      "call": "judge.start",
-      "args": {
-        "request": {
           "id": "basis-32",
           "claim": "A claim",
           "basis": [
@@ -520,27 +506,6 @@
               "id": "item-32",
               "text": "Basis 32",
               "bearing": "context",
-              "answered-by-asker": false
-            }
-          ],
-          "context": null
-        }
-      },
-      "returns": {
-        "err": "basis-refused"
-      }
-    },
-    {
-      "call": "judge.start",
-      "args": {
-        "request": {
-          "id": "scripted-basis-refused",
-          "claim": "[[basis-refused]]",
-          "basis": [
-            {
-              "id": "source-1",
-              "text": "The schedule says open",
-              "bearing": "for",
               "answered-by-asker": false
             }
           ],

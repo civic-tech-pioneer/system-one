@@ -111,7 +111,7 @@ provider (`local/system-one`, or `<publisher>/system-one` once published) whiche
 serves it; which one serves is the installed mod (pkg 4.5; a participant's pick between two
 publishers is a bind, host 4.5), and in a preview the folder that the consumer's
 `.watane-dev.json` `local_providers` names. The two `logic/` crates share the request lifecycle
-of section 1 as one file, `logic/src/core.rs`, copied byte for byte to `fake/logic/src/core.rs`
+of section 1 as one file, `logic/src/lifecycle.rs`, copied byte for byte to `fake/logic/src/lifecycle.rs`
 (the gate compares them; a build may read nothing outside its mod folder, dev 6.4). Each crate
 adds only its engine: the fake its script (section 1), the real mod the Jev call below.
 
@@ -207,7 +207,7 @@ links count, so the page points there and holds no `manage` grant.
   the host's binding (host 19.4) decides where the key goes.
 - **Who spends the key.** Every judged request of a granted caller is one Jev request on the
   participant's key. Per caller identity: 32 open requests and 256 judged requests per 24 hours
-  (`logic/src/core.rs`); a repeated `start` with the same fields judges once. **Not protected:**
+  (`logic/src/lifecycle.rs`); a repeated `start` with the same fields judges once. **Not protected:**
   a granted caller may spend up to that budget; withdrawing its grant stops it at once
   (F-GRANT-1).
 - **The page's view.** `activity` answers only the caller `page` and holds no claim, basis,
