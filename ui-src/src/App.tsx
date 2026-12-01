@@ -16,14 +16,19 @@ export default function App() {
   const [status, setStatus] = createSignal('Ready to ask');
   const [verdict, setVerdict] = createSignal<Verdict | null>(null);
   const [busy, setBusy] = createSignal(false);
+  let lastAttempt: { signature: string; id: string } | undefined;
   const update = (index: number, patch: Partial<Item>) => setItems(current => current.map((item, i) => i === index ? { ...item, ...patch } : item));
   const run = async (action: 'start' | 'poll' | 'cancel') => {
     setBusy(true);
     try {
       if (action === 'start') {
-        const id = requestId() || newId();
+        const fields = { claim: claim(), basis: items(), context: context() || null };
+        const signature = JSON.stringify(fields);
+        const id = lastAttempt?.signature === signature && !verdict() ? lastAttempt.id : newId();
+        lastAttempt = { signature, id };
+        if (id !== requestId()) { setRequestId(''); setVerdict(null); }
+        value<string>(await window.watane.call('judge.start', { request: { id, ...fields } }));
         setRequestId(id);
-        value<string>(await window.watane.call('judge.start', { request: { id, claim: claim(), basis: items(), context: context() || null } }));
         setStatus(`Request ${id} started. Poll for the verdict.`);
         setVerdict(null);
       } else if (action === 'poll') {
@@ -32,7 +37,7 @@ export default function App() {
         else { setVerdict(result.ready); setStatus('Verdict ready. It remains available for another poll.'); }
       } else {
         value<null>(await window.watane.call('judge.cancel', { id: requestId() }));
-        setStatus('Request cancelled or released.'); setVerdict(null); setRequestId('');
+        setStatus('Request cancelled or released.'); setVerdict(null); setRequestId(''); lastAttempt = undefined;
       }
     } catch (error) { setStatus(`Refused: ${error instanceof Error ? error.message : String(error)}`); }
     finally { setBusy(false); }

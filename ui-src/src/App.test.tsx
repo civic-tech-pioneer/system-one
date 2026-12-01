@@ -44,9 +44,59 @@ it('edited_request_after_start_gets_a_fresh_id', async () => {
   await vi.waitFor(() => expect(calls).toHaveLength(2));
   expect(calls[1].args.request.id).not.toBe(calls[0].args.request.id);
 });
+it('unchanged_request_after_start_reuses_its_id', async () => {
+  const { calls, button } = mount(async (_name, args) => ({ ok: args.request.id }));
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(button('Send to judge').disabled).toBe(false));
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(calls).toHaveLength(2));
+  expect(calls[1].args.request.id).toBe(calls[0].args.request.id);
+});
 it('refused_start_does_not_enable_poll', async () => {
   const { root, button } = mount(async () => ({ err: 'basis-refused' }));
   button('Send to judge').click();
   await vi.waitFor(() => expect(root.textContent).toContain('basis-refused'));
   expect(button('Poll result').disabled).toBe(true);
+});
+
+it('ac2_shows_refusal_cause_and_retry_resends_same_request', async () => {
+  let attempts = 0;
+  const { root, calls, button } = mount(async (_name, args) => {
+    attempts += 1;
+    return attempts === 1 ? { err: 'judge-unavailable' } : { ok: args.request.id };
+  });
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(root.textContent).toContain('judge-unavailable'));
+  expect(button('Poll result').disabled).toBe(true);
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(calls).toHaveLength(2));
+  expect(calls[1].args.request.id).toBe(calls[0].args.request.id);
+  await vi.waitFor(() => expect(button('Poll result').disabled).toBe(false));
+});
+
+it('ac2_cancel_calls_judge_cancel_and_clears_request', async () => {
+  const { root, calls, button } = mount(async (name, args) => name === 'judge.start' ? { ok: args.request.id } : { ok: null });
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(button('Cancel / release').disabled).toBe(false));
+  button('Cancel / release').click();
+  await vi.waitFor(() => expect(calls).toHaveLength(2));
+  expect(calls[1]).toMatchObject({ name: 'judge.cancel', args: { id: calls[0].args.request.id } });
+  await vi.waitFor(() => expect(root.textContent).toContain('Request cancelled or released.'));
+  await vi.waitFor(() => expect(button('Poll result').disabled).toBe(true));
+  expect(root.textContent).not.toContain('Request ' + calls[0].args.request.id);
+});
+
+it('send_after_verdict_gets_a_fresh_id', async () => {
+  const { root, calls, button } = mount(async (name, args) => name === 'judge.start'
+    ? { ok: args.request.id }
+    : { ok: { ready: { stance: 'supports', score: 0.75, reasons: [] } } });
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(button('Poll result').disabled).toBe(false));
+  button('Poll result').click();
+  await vi.waitFor(() => expect(calls).toHaveLength(2));
+  await vi.waitFor(() => expect(root.textContent).toContain('Verdict ready.'));
+  await vi.waitFor(() => expect(button('Send to judge').disabled).toBe(false));
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(calls).toHaveLength(3));
+  expect(calls[2].args.request.id).not.toBe(calls[0].args.request.id);
 });

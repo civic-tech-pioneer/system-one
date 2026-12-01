@@ -7,6 +7,7 @@ use exports::mods::system_one::judge::{
 use exports::watane::host::timer_sink::Guest as TimerGuest;
 use serde_json::{Value, json};
 use std::collections::HashSet;
+use std::time::{SystemTime, UNIX_EPOCH};
 use watane::host::{caller, state, timers};
 
 struct Mod;
@@ -17,7 +18,7 @@ const MAX_OPEN: usize = 32;
 fn load() -> Value {
     state::get(KEY)
         .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_else(|| json!({"next": 0, "rows": []}))
+        .unwrap_or_else(|| json!({"next": 0, "rows": [], "released": []}))
 }
 fn save(data: &Value) {
     state::put(KEY, &serde_json::to_vec(data).expect("state JSON"));
@@ -27,6 +28,21 @@ fn rows(data: &Value) -> &Vec<Value> {
 }
 fn rows_mut(data: &mut Value) -> &mut Vec<Value> {
     data["rows"].as_array_mut().expect("rows array")
+}
+fn released_mut(data: &mut Value) -> &mut Vec<Value> {
+    if !data["released"].is_array() {
+        data["released"] = json!([]);
+    }
+    data["released"].as_array_mut().expect("released array")
+}
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
+}
+fn prune_released(data: &mut Value, now: u64) {
+    released_mut(data).retain(|row| row["expires-at"].as_u64().is_some_and(|end| end > now));
 }
 fn expire(data: &mut Value, timer_id: &str) {
     rows_mut(data).retain(|row| row["timer"] != timer_id);
@@ -62,13 +78,13 @@ fn scripted(r: &Value) -> Verdict {
     let basis = r["basis"].as_array().expect("basis array");
     let supporting: Vec<_> = basis.iter().filter(|b| b["bearing"] == "for").collect();
     let opposing: Vec<_> = basis.iter().filter(|b| b["bearing"] == "against").collect();
-    let (stance, score, chosen) = if (claim == "The library is open" && !supporting.is_empty())
-        || (supporting.len() > opposing.len() && !supporting.is_empty())
-    {
+    let (stance, score, chosen) = if claim == "The library is open" && !supporting.is_empty() {
         (Stance::Supports, Some(0.75), supporting)
-    } else if (claim == "The bridge is safe" && !opposing.is_empty())
-        || (opposing.len() > supporting.len() && !opposing.is_empty())
-    {
+    } else if claim == "The bridge is safe" && !opposing.is_empty() {
+        (Stance::Opposes, Some(0.25), opposing)
+    } else if supporting.len() > opposing.len() && !supporting.is_empty() {
+        (Stance::Supports, Some(0.75), supporting)
+    } else if opposing.len() > supporting.len() && !opposing.is_empty() {
         (Stance::Opposes, Some(0.25), opposing)
     } else {
         (Stance::Unsettled, None, Vec::new())
@@ -96,11 +112,23 @@ impl Guest for Mod {
         }
         let identity = caller::identity();
         let mut data = load();
+        let now = now_ms();
+        prune_released(&mut data, now);
         let fp = fingerprint(&request);
         if let Some(old) = rows(&data)
             .iter()
             .find(|row| row["caller"] == identity && row["id"] == request.id)
         {
+            return if old["request"] == fp {
+                Ok(request.id)
+            } else {
+                Err(JudgeError::BasisRefused)
+            };
+        }
+        if let Some(old) = data["released"].as_array().and_then(|rows| {
+            rows.iter()
+                .find(|row| row["caller"] == identity && row["id"] == request.id)
+        }) {
             return if old["request"] == fp {
                 Ok(request.id)
             } else {
@@ -123,7 +151,7 @@ impl Guest for Mod {
         let timer = format!("judge-expire-{next}");
         timers::after(&timer, RETENTION_MS).map_err(|_| JudgeError::OverBudget)?;
         data["next"] = json!(next + 1);
-        rows_mut(&mut data).push(json!({"caller":identity,"id":request.id,"request":fp,"status":"pending","timer":timer}));
+        rows_mut(&mut data).push(json!({"caller":identity,"id":request.id,"request":fp,"status":"pending","timer":timer,"expires-at":now.saturating_add(RETENTION_MS)}));
         save(&data);
         Ok(request.id)
     }
@@ -150,18 +178,28 @@ impl Guest for Mod {
     fn cancel(id: String) -> Result<(), JudgeError> {
         let identity = caller::identity();
         let mut data = load();
+        prune_released(&mut data, now_ms());
         let Some(index) = rows(&data)
             .iter()
             .position(|row| row["caller"] == identity && row["id"] == id)
         else {
-            return Err(JudgeError::UnknownRequestId);
+            return if data["released"].as_array().is_some_and(|rows| {
+                rows.iter()
+                    .any(|row| row["caller"] == identity && row["id"] == id)
+            }) {
+                Ok(())
+            } else {
+                Err(JudgeError::UnknownRequestId)
+            };
         };
         if data["rows"][index]["status"] == "pending"
             || data["rows"][index]["status"] == "cancelled"
         {
             data["rows"][index]["status"] = json!("cancelled");
         } else if data["rows"][index]["status"] == "ready" {
-            data["rows"][index]["status"] = json!("released");
+            let row = rows_mut(&mut data).remove(index);
+            timers::cancel(row["timer"].as_str().unwrap_or_default());
+            released_mut(&mut data).push(json!({"caller":identity,"id":id,"request":row["request"],"expires-at":row["expires-at"]}));
         }
         save(&data);
         Ok(())
@@ -190,6 +228,7 @@ mod tests {
     #[test]
     fn ac2_retention_is_one_day_and_expiry_releases_only_due_request() {
         assert_eq!(RETENTION_MS, 24 * 60 * 60 * 1000);
+        assert!(now_ms() > RETENTION_MS);
         let mut data = json!({"rows": [
             {"timer":"judge-expire-0","id":"first"},
             {"timer":"judge-expire-1","id":"second"}
@@ -197,6 +236,13 @@ mod tests {
         expire(&mut data, "judge-expire-0");
         assert_eq!(rows(&data).len(), 1);
         assert_eq!(rows(&data)[0]["id"], "second");
+        let mut data = json!({"released": [
+            {"id":"past","expires-at":100},
+            {"id":"future","expires-at":200}
+        ]});
+        prune_released(&mut data, 150);
+        assert_eq!(data["released"].as_array().unwrap().len(), 1);
+        assert_eq!(data["released"][0]["id"], "future");
     }
 
     #[test]
@@ -208,5 +254,65 @@ mod tests {
         let v = scripted(&r);
         assert!(matches!(v.stance, Stance::Opposes));
         assert_eq!(v.reasons[0].basis_ids, vec!["c"]);
+    }
+
+    #[test]
+    fn ac1_scripted_cases_pin_stance_score_and_cited_ids() {
+        let item = |id: &str, bearing: &str| json!({"id":id,"text":format!("Reason {id}"),"bearing":bearing,"answered":false});
+        let cases = [
+            (
+                "The library is open",
+                vec![item("a", "for"), item("b", "against"), item("c", "against")],
+                Stance::Supports,
+                Some(0.75),
+                vec!["a"],
+            ),
+            (
+                "The bridge is safe",
+                vec![item("a", "for"), item("b", "for"), item("c", "against")],
+                Stance::Opposes,
+                Some(0.25),
+                vec!["c"],
+            ),
+            (
+                "Other claim",
+                vec![item("a", "for"), item("b", "for"), item("c", "against")],
+                Stance::Supports,
+                Some(0.75),
+                vec!["a", "b"],
+            ),
+            (
+                "Other claim",
+                vec![item("a", "for"), item("b", "against"), item("c", "against")],
+                Stance::Opposes,
+                Some(0.25),
+                vec!["b", "c"],
+            ),
+            (
+                "Other claim",
+                vec![item("a", "for"), item("b", "against")],
+                Stance::Unsettled,
+                None,
+                vec![],
+            ),
+            (
+                "Other claim",
+                vec![item("a", "context")],
+                Stance::Unsettled,
+                None,
+                vec![],
+            ),
+        ];
+        for (claim, basis, stance, score, ids) in cases {
+            let verdict = scripted(&json!({"claim":claim,"basis":basis}));
+            assert_eq!(verdict.stance, stance, "{claim}");
+            assert_eq!(verdict.score, score, "{claim}");
+            let cited: Vec<_> = verdict
+                .reasons
+                .iter()
+                .flat_map(|reason| reason.basis_ids.iter().map(String::as_str))
+                .collect();
+            assert_eq!(cited, ids, "{claim}");
+        }
     }
 }
