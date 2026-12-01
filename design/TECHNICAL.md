@@ -115,8 +115,9 @@ of section 1 as one file, `logic/src/lifecycle.rs`, copied byte for byte to `fak
 (the gate compares them; a build may read nothing outside its mod folder, dev 6.4). Each crate
 adds only its engine: the fake its script (section 1), the real mod the Jev call below.
 
-**The account.** The real mod declares `judge = true` and `[http] hosts = ["api.typesafe.ai",
-"judge.test"]` (pkg 4.2), so the app shows its Judge key section (app 19.4). It calls Jev only
+**The account.** The real mod declares `[http] hosts = ["api.typesafe.ai", "judge.test"]` and
+`judge = true` (pkg 4.2), so the app shows its Judge key section (app 19.4); the mark waits in
+`mod.toml` as a comment until Q4 is settled. It calls Jev only
 with `https-stream.start` and `account: "judge"` (host 19.4: keyed by this mod's identity, one
 origin, POST only, no redirects, the host adds `Authorization`). It never sees the key or the
 entered origin. It tries `https://api.typesafe.ai`, then `https://judge.test`, and uses the
@@ -183,7 +184,10 @@ links count, so the page points there and holds no `manage` grant.
 - **Q3 (settled by the build team, S268)** How a C8 basis maps onto Jev: section 2. Undo: one
   function of `logic/src/jev.rs`; the public WIT does not change.
 - **Q4 (open, S268)** `judge = true` needs a `watane-dev` and an app from watane S241 on; no
-  release carries it yet (v0.1.2 does not), and the gate's tools are v0.1.1.
+  release carries it yet (v0.1.2 does not), and the gate's tools are v0.1.1, which refuse the
+  key. With it, the mod passes `watane-dev check` built from watane main (7925a14, S268). Until
+  then the app shows the key section only to a mod with a Claude Code grant, so a participant
+  cannot enter Jev's key for this mod; nothing else changes.
 
 ## 4. Boundaries
 
