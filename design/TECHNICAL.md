@@ -50,6 +50,11 @@ The caller supplies the request id so a lost `start` response can be retried.
 The same caller, id and request fields return the id without judging twice;
 different fields under that id yield `basis-refused`. Requests are keyed by
 `watane:host/caller.identity` and id, so another caller cannot read them.
+After cancel of a pending request, the same-fields `start` still returns
+`ok(id)` without judging again, and `poll` returns `cancelled`. After cancel
+of a ready request, the same-fields `start` likewise returns `ok(id)` without
+judging again, and `poll` returns `unknown-request-id`; different fields under
+either retained id remain `basis-refused`.
 The host enforces `Call { interface: mods:system-one/judge@0.1.0, provider }`
 and passes its own refusals unchanged; `judge-error` names provider refusals.
 
@@ -61,6 +66,16 @@ its tombstone remains. A caller may hold at most 32 open requests; a 33rd gets
 24 hours after its first start. The limit is per caller identity. The fake
 uses the host's durable timer to enforce expiration even while the page is
 closed. `cancel` releases a ready verdict immediately. Its repeat is harmless.
+The fake removes a ready request's full row and cancels its per-request timer,
+retaining only a small idempotency marker until its original expiry. It prunes
+these markers on the next `start` or `cancel` after expiry.
+
+The scripted provider refuses `basis-refused` for an empty request id, claim,
+or basis item id; an id or basis item id over 128 UTF-8 bytes; a claim over 1000 bytes; more than 32
+basis items, empty basis item text or text over 2000 bytes, context over 2000
+bytes, or duplicate basis item ids. Exactly 32 basis items are allowed; 33 are
+refused. The claim texts `[[basis-refused]]` and `[[judge-unavailable]]` are
+scripted refusal triggers, for testing those causes.
 
 The basis is a typed list with stable ids, bearing and asker attribution.
 The score means likelihood given only that basis; it is finite in [0, 1],
@@ -90,9 +105,17 @@ origin, POST only, no redirects, the host adds `Authorization`). Local and previ
 
 ## 4. Boundaries
 
-- **Who may ask.** Only a mod the participant granted `Call` on this mod's interface reaches it;
-  the host enforces the grant, and this mod checks the caller identity on every request so a
-  request id read by another mod gives nothing (`logic/`, planned). Attacker: a mod installed
-  without the grant, or one that guesses another's request id.
+- **Who may ask.** The host enforces a mod's `Call` grant. This mod checks
+  `caller.identity` on every request, so a request id read by another mod
+  gives nothing (`logic/`). The judge can also be called by its own page
+  (`page` identity), an agent (`agent:<handle>`), or the host (`host`) where
+  the host exposes that call. A mod caller uses `local/<slug>` or its
+  published `<publisher>/<slug>` identity. Each identity is one shared
+  request bucket; individual people using the page, or parties sharing one
+  agent handle, are not separately isolated by this mod. The protected
+  attackers are an ungranted mod and a mod guessing another caller's id.
+  **Not protected:** a granted caller exhausting the shared timer pool or
+  state. Ready cancellation removes its row and timer, but pending
+  cancellations still retain tombstones and timers until expiry.
 - **The key.** It stays in the host's account `judge`; no interface returns it or the origin's
   replies beyond the verdict (`logic/`, `wit/`, planned).

@@ -144,6 +144,48 @@
       }
     },
     {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r1",
+          "claim": "The library is open",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r1"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r1",
+          "claim": "Different claim",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "basis-refused"
+      }
+    },
+    {
       "call": "judge.poll",
       "args": {
         "id": "r1"

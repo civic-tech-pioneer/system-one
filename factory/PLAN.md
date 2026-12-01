@@ -32,4 +32,6 @@ Constraints: no real Jev and no key in this slice: the real Jev mod on the host 
 
 ## Friction
 
+- S246 P1.5: `watane-dev` JSON `deliver` lists `timer-sink.fired` but refuses to call it (`no_function`); expiry is pinned by a Rust unit test, while the live consumer test proves host timers fire.
+
 ## Suite time

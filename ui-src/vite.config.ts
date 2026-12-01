@@ -1,4 +1,4 @@
-/** Build settings for the confirm page, owned by design/TECHNICAL.md section 6. */
+/** Build settings for the System One judge playground. */
 import { defineConfig } from 'vitest/config';
 import solid from 'vite-plugin-solid';
 export default defineConfig({ plugins: [solid()], base: './', build: { emptyOutDir: true }, test: { environment: 'node' } });
