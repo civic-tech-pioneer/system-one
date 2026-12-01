@@ -67,8 +67,11 @@ its tombstone remains. A caller may hold at most 32 open requests; a 33rd gets
 uses the host's durable timer to enforce expiration even while the page is
 closed. `cancel` releases a ready verdict immediately. Its repeat is harmless.
 The fake removes a ready request's full row and cancels its per-request timer,
-retaining only a small idempotency marker until its original expiry. It prunes
-these markers on the next `start` or `cancel` after expiry.
+retaining an idempotency marker with the full request fingerprint until its
+original expiry. It prunes these markers on the next `start` or `cancel` after
+expiry. Rows expire on the host's timer, while released markers use wall time;
+a forward wall-clock jump can prune a marker early, allowing the same id with
+changed fields to be judged again in that caller's bucket (accepted R2.2).
 
 The scripted provider refuses `basis-refused` for an empty request id, claim,
 or basis item id; an id or basis item id over 128 UTF-8 bytes; a claim over 1000 bytes; more than 32
@@ -116,6 +119,8 @@ origin, POST only, no redirects, the host adds `Authorization`). Local and previ
   attackers are an ungranted mod and a mod guessing another caller's id.
   **Not protected:** a granted caller exhausting the shared timer pool or
   state. Ready cancellation removes its row and timer, but pending
-  cancellations still retain tombstones and timers until expiry.
+  cancellations still retain tombstones and timers until expiry. The host
+  alone delivers `timer-sink.fired` for its own timers; the handler returns
+  without changing state when `timers.firing-origin` is absent (R2.1).
 - **The key.** It stays in the host's account `judge`; no interface returns it or the origin's
   replies beyond the verdict (`logic/`, `wit/`, planned).

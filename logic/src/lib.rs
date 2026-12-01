@@ -137,11 +137,7 @@ impl Guest for Mod {
         }
         if rows(&data)
             .iter()
-            .filter(|row| {
-                row["caller"] == identity
-                    && row["status"] != "cancelled"
-                    && row["status"] != "released"
-            })
+            .filter(|row| row["caller"] == identity && row["status"] != "cancelled")
             .count()
             >= MAX_OPEN
         {
@@ -164,9 +160,6 @@ impl Guest for Mod {
             .ok_or(JudgeError::UnknownRequestId)?;
         if row["status"] == "cancelled" {
             return Err(JudgeError::Cancelled);
-        }
-        if row["status"] == "released" {
-            return Err(JudgeError::UnknownRequestId);
         }
         if row["status"] == "pending" {
             row["status"] = json!("ready");
@@ -207,6 +200,9 @@ impl Guest for Mod {
 }
 impl TimerGuest for Mod {
     fn fired(id: String) {
+        if timers::firing_origin().is_none() {
+            return;
+        }
         let mut data = load();
         expire(&mut data, &id);
         save(&data);
@@ -243,17 +239,6 @@ mod tests {
         prune_released(&mut data, 150);
         assert_eq!(data["released"].as_array().unwrap().len(), 1);
         assert_eq!(data["released"][0]["id"], "future");
-    }
-
-    #[test]
-    fn scripted_bridge_claim_opposes_even_when_for_items_outnumber() {
-        let r = json!({"claim":"The bridge is safe","basis":[
-            {"id":"a","text":"Painted","bearing":"for","answered":false},
-            {"id":"b","text":"New lights","bearing":"for","answered":false},
-            {"id":"c","text":"Inspection found damage","bearing":"against","answered":false}]});
-        let v = scripted(&r);
-        assert!(matches!(v.stance, Stance::Opposes));
-        assert_eq!(v.reasons[0].basis_ids, vec!["c"]);
     }
 
     #[test]
@@ -313,6 +298,58 @@ mod tests {
                 .flat_map(|reason| reason.basis_ids.iter().map(String::as_str))
                 .collect();
             assert_eq!(cited, ids, "{claim}");
+        }
+    }
+
+    #[test]
+    fn valid_refuses_each_scripted_cause_at_its_bound() {
+        use exports::mods::system_one::judge::BasisItem;
+        let base = || Request {
+            id: "id".into(),
+            claim: "Claim".into(),
+            basis: vec![BasisItem {
+                id: "item".into(),
+                text: "Text".into(),
+                bearing: Bearing::Context,
+                answered_by_asker: false,
+            }],
+            context: None,
+        };
+        let mut cases: Vec<(&str, Request, bool)> = Vec::new();
+        let mut add = |name, change: fn(&mut Request), expected| {
+            let mut request = base();
+            change(&mut request);
+            cases.push((name, request, expected));
+        };
+        add("empty request id", |r| r.id.clear(), false);
+        add("empty claim", |r| r.claim.clear(), false);
+        add("empty item id", |r| r.basis[0].id.clear(), false);
+        add("empty item text", |r| r.basis[0].text.clear(), false);
+        add("request id 128", |r| r.id = "x".repeat(128), true);
+        add("request id 129", |r| r.id = "x".repeat(129), false);
+        add("item id 128", |r| r.basis[0].id = "x".repeat(128), true);
+        add("item id 129", |r| r.basis[0].id = "x".repeat(129), false);
+        add("claim 1000", |r| r.claim = "x".repeat(1000), true);
+        add("claim 1001", |r| r.claim = "x".repeat(1001), false);
+        add(
+            "item text 2000",
+            |r| r.basis[0].text = "x".repeat(2000),
+            true,
+        );
+        add(
+            "item text 2001",
+            |r| r.basis[0].text = "x".repeat(2001),
+            false,
+        );
+        add("context 2000", |r| r.context = Some("x".repeat(2000)), true);
+        add(
+            "context 2001",
+            |r| r.context = Some("x".repeat(2001)),
+            false,
+        );
+        assert_eq!(cases.len(), 14);
+        for (name, request, expected) in cases {
+            assert_eq!(valid(&request), expected, "{name}");
         }
     }
 }
