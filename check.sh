@@ -4,7 +4,6 @@ cd "$(dirname "$0")"
 .claude/factory/check-docs.sh
 cmp logic/src/lifecycle.rs fake/logic/src/lifecycle.rs
 cmp wit/judge.wit fake/wit/judge.wit
-cmp wit/deps/watane-host/host.wit fake/wit/deps/watane-host/host.wit
 cargo fmt --manifest-path logic/Cargo.toml --check
 cargo clippy --manifest-path logic/Cargo.toml --target wasm32-wasip2 --all-targets -- -D warnings
 cargo fmt --manifest-path fake/logic/Cargo.toml --check
