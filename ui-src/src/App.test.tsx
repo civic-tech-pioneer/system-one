@@ -100,3 +100,17 @@ it('send_after_verdict_gets_a_fresh_id', async () => {
   await vi.waitFor(() => expect(calls).toHaveLength(3));
   expect(calls[2].args.request.id).not.toBe(calls[0].args.request.id);
 });
+
+it('new_request_releases_the_one_it_replaces', async () => {
+  const { root, calls, button } = mount(async (name, args) => name === 'judge.start'
+    ? { ok: args.request.id }
+    : name === 'judge.poll' ? { ok: { ready: { stance: 'supports', score: 0.75, reasons: [] } } } : { ok: null });
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(button('Poll result').disabled).toBe(false));
+  button('Poll result').click();
+  await vi.waitFor(() => expect(root.textContent).toContain('Verdict ready.'));
+  const first = calls[0].args.request.id;
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(calls.filter(c => c.name === 'judge.start')).toHaveLength(2));
+  expect(calls).toContainEqual({ name: 'judge.cancel', args: { id: first } });
+});
