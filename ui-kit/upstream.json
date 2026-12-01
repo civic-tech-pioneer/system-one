@@ -1,0 +1,15 @@
+{
+  "repository": "civic-tech-pioneer/attitudes",
+  "commit": "797f012d992284a790a4fd0cb998d544534a0ae4",
+  "sha256": {
+    "scripts/copy-ui-kit.py": "ae0b6fc70c35458237dcb2f0dae1b7464b8e22bd6a73d42535ee1e689e499b25",
+    "ui-kit/src/fonts/inter-400.woff2": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
+    "ui-kit/src/fonts/inter-500.woff2": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f",
+    "ui-kit/src/fonts/inter-600.woff2": "f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a",
+    "ui-kit/src/fonts/inter-OFL.txt": "3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345",
+    "ui-kit/src/fonts/space-grotesk-600.woff2": "e5b2596788170dc4041f756cb56f2d9096b638a3d49dac9fc17e998908797b1e",
+    "ui-kit/src/fonts/space-grotesk-OFL.txt": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3",
+    "ui-kit/src/index.tsx": "a50ed8d997e578c97e82b2fb4725458d41cd0c33985e1cc118105d1fcf2aa972",
+    "ui-kit/src/tokens.css": "8852ca74222df701f46330c987611db9facd89ee8671c9b0bb2a8c94526e624d"
+  }
+}
