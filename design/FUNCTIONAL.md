@@ -15,8 +15,8 @@ What the mod does, for people and for other mods. Below `VISION.md`, above `TECH
   against the scripted judge.
 - **F-LOOK-1** The page uses the collection's shared UI kit (`../attitudes`): it looks like the
   other mods, minimal and modern.
-- **F-SEE-1** The manager page lists the mods that may ask, and recent requests by mod, without
-  their content.
+- **F-SEE-1** The app's manager page lists the mods that may ask (its `Used by`), and the page
+  lists recent requests by mod, without their content.
 
 ## For a mod that asks
 
@@ -32,4 +32,6 @@ What the mod does, for people and for other mods. Below `VISION.md`, above `TECH
 ## For makers
 
 - **F-MAKE-1** A scripted fake and the contract tests ship with each interface, so a consumer
-  builds and previews without a key or a network.
+  builds and previews without a key or a network. The fake is its own mod with the same
+  interface, told apart from the real one by name; a consumer changes nothing but which of the
+  two it is given.
