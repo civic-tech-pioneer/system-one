@@ -1,10 +1,26 @@
-"""Exercise C8 through a real preview host, including a withdrawn Call grant."""
+"""Exercise C8 through a real preview host, including a withdrawn Call grant: on the scripted
+fake (`fake/`), then on the real mod (the repository root) against watane's scripted judge.
+
+The consumer fixture is the same for both; only the folder that its `.watane-dev.json` names
+as the provider `system-one` differs (TECHNICAL 2). The real mod's run needs a development
+`watane` (see `tests/preview_judge.py`); without one it is reported as not run, unless
+REQUIRE_SCRIPTED_JUDGE=1.
+"""
 import json
+import os
+import shutil
 import subprocess
+import sys
+import tempfile
 import time
 import urllib.request
 
-FIXTURE = 'tests/fixtures/consumer'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import preview_judge  # noqa: E402
+
+ROOT = preview_judge.ROOT
+FIXTURE = os.path.join(ROOT, 'tests', 'fixtures', 'consumer')
+
 
 def call(preview, name, args=None):
     body = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {
@@ -12,6 +28,7 @@ def call(preview, name, args=None):
     req = urllib.request.Request(preview['mcp']['url'], json.dumps(body).encode(), headers={
         'Authorization': 'Bearer ' + preview['mcp']['token'], 'Content-Type': 'application/json'})
     return json.load(urllib.request.urlopen(req))
+
 
 def value(response):
     assert 'error' not in response and not response['result'].get('isError'), response
@@ -21,8 +38,9 @@ def value(response):
     except json.JSONDecodeError:
         return text
 
+
 def page(preview, name, args):
-    origin = preview['pages'][0]['url'].rstrip('/')
+    origin = [p['url'] for p in preview['pages'] if '//system-one.' in (p['url'] or '')][0].rstrip('/')
     port = preview['mcp']['url'].split(':')[2].split('/')[0]
     req = urllib.request.Request('http://localhost:' + port + '/call',
                                  json.dumps({'fn': name, 'args': args}).encode(),
@@ -30,31 +48,69 @@ def page(preview, name, args):
                                           'Origin': origin, 'Content-Type': 'application/json'})
     return json.load(urllib.request.urlopen(req))
 
-def main():
-    preview = None
+
+def consumer(provider):
+    """A copy of the consumer fixture whose provider `system-one` is the folder `provider`."""
+    folder = os.path.join(tempfile.mkdtemp(), 'consumer')
+    shutil.copytree(FIXTURE, folder, ignore=shutil.ignore_patterns('target', 'logic.wasm'))
+    with open(os.path.join(folder, '.watane-dev.json'), 'w') as f:
+        json.dump({'local_providers': {'system-one': provider}}, f)
+    return folder
+
+
+def journey(folder, script, with_page):
+    args = ['watane-dev', 'serve', '--json', '--dir', folder]
+    if script is not None:
+        path = os.path.join(tempfile.mkdtemp(), 'script.json')
+        with open(path, 'w') as f:
+            json.dump(script, f)
+        args += ['--script', path]
+    out = subprocess.run(args, text=True, capture_output=True)
+    result = json.loads(out.stdout.splitlines()[-1])
+    if script is not None and not result['ok'] \
+            and [e['code'] for e in result['errors']] == ['env.preview_start']:
+        raise preview_judge.NoScriptedJudge(result['errors'][0]['message'])
+    assert result['ok'], result['errors']
+    preview = result['result']
     try:
-        output = subprocess.check_output(['watane-dev', 'serve', '--json', '--dir', FIXTURE], text=True)
-        preview = json.loads(output.splitlines()[-1])['result']
-        own = page(preview, 'judge.start', {'request': {'id': 'live-1', 'claim': 'The bridge is safe',
-            'basis': [{'id': 'inspection', 'text': 'Inspection found damage',
-                       'bearing': 'against', 'answered-by-asker': False}], 'context': None}})
-        assert own['value'] == {'ok': 'live-1'}, own
+        if script is not None and not preview.get('judge_origin'):
+            raise preview_judge.NoScriptedJudge(json.dumps(result['warnings']))
+        if with_page:
+            own = page(preview, 'judge.start', {'request': {'id': 'live-1',
+                'claim': 'The bridge is safe', 'basis': [{'id': 'inspection',
+                'text': 'Inspection found damage', 'bearing': 'against',
+                'answered-by-asker': False}], 'context': None}})
+            assert own['value'] == {'ok': 'live-1'}, own
         assert value(call(preview, 'start', {'id': 'live-1'})) is True
-        for _ in range(80):
+        for _ in range(200):
             if value(call(preview, 'read-result')) == 'Stance::Supports':
                 break
             time.sleep(0.05)
         else:
-            raise AssertionError('consumer timer did not read the judge verdict: ' + repr(call(preview, 'read-result')))
+            raise AssertionError('consumer timer did not read the judge verdict: '
+                                 + repr(call(preview, 'read-result')))
         assert value(call(preview, 'withdraw')) is True
         denied = call(preview, 'start', {'id': 'live-denied'})
         assert denied['result'].get('isError'), denied
         assert 'not_granted' in str(denied) or 'not granted' in str(denied), denied
-        print('live consumer: timer read and host grant refusal passed')
     finally:
-        if preview is not None:
-            subprocess.run(['watane-dev', 'serve', '--stop', '--dir', FIXTURE], check=True,
-                           stdout=subprocess.DEVNULL)
+        subprocess.run(['watane-dev', 'serve', '--stop', '--dir', folder], check=True,
+                       stdout=subprocess.DEVNULL)
+
+
+def main():
+    journey(consumer(os.path.join(ROOT, 'fake')), None, with_page=False)
+    print('live consumer (fake): timer read and host grant refusal passed')
+    try:
+        journey(consumer(ROOT), preview_judge.plays('contract'), with_page=True)
+    except preview_judge.NoScriptedJudge as e:
+        if os.environ.get('REQUIRE_SCRIPTED_JUDGE') == '1':
+            raise
+        print('live consumer (real mod): NOT RUN here: this watane has no scripted judge; '
+              'the CI job preview-judge runs it. ' + str(e))
+        return
+    print('live consumer (real mod): page isolation, timer read and host grant refusal passed')
+
 
 if __name__ == '__main__':
     main()

@@ -1,0 +1,153 @@
+{
+ "judge_key": "fixture-judge-key",
+ "plays": [
+  {
+   "slow": {
+    "ms": 1500,
+    "then": {
+     "jev": {
+      "model": "jev-1.14.0",
+      "answers": {
+       "holds": {
+        "type": "noul",
+        "noul": 0.75
+       },
+       "item_1": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_2": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_3": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_4": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_5": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_6": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_7": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_8": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_9": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_10": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_11": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_12": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_13": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_14": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_15": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_16": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_17": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_18": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_19": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_20": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_21": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_22": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_23": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_24": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_25": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_26": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_27": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_28": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_29": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_30": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_31": {
+        "type": "noul",
+        "noul": 0.9
+       },
+       "item_32": {
+        "type": "noul",
+        "noul": 0.9
+       }
+      },
+      "usage": {
+       "input_tokens": 1,
+       "output_tokens": 1
+      }
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+# System One's own CI job (S268, .claude/factory/README.md "Nothing runs on the Mac": a project adds
+# its own workflow for a check the gate's runner cannot make). The real mod's contract tests run in
+# a preview against watane's scripted judge (host 19.9), which only a development build of the
+# `watane` host has; the gate's macOS runner has watane's release build. This job builds that
+# development host from the same release tag as the gate and runs both preview tests.
+name: preview-judge
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-judge-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  preview-judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      WATANE_TAG: v0.1.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: watane's development host, watane-dev and scripted-responses (tag ${{ env.WATANE_TAG }})
+        run: |
+          git clone --quiet --depth 1 --branch "$WATANE_TAG" https://github.com/civic-tech-pioneer/watane "$RUNNER_TEMP/watane"
+          cd "$RUNNER_TEMP/watane"
+          # A debug build: only it can run a scripted judge (host build.rs, 19.9).
+          cargo build --locked -p watane-host --bin watane
+          cargo build --locked -p watane-dev --bins
+          dev/scripts/vendor.sh "$HOME/.cache/watane-dev/vendor"
+          echo "$RUNNER_TEMP/watane/target/debug" >> "$GITHUB_PATH"
+          echo "WATANE_BIN=$RUNNER_TEMP/watane/target/debug/watane" >> "$GITHUB_ENV"
+          rustup target add wasm32-wasip2 --toolchain stable
+      - name: the C8 contract files on the real mod, and the failure causes
+        env:
+          REQUIRE_SCRIPTED_JUDGE: "1"
+        run: |
+          export WATANE_HOME="$(mktemp -d)"
+          python3 tests/preview_judge.py
+      - name: a consumer on the fake, then on the real mod
+        env:
+          REQUIRE_SCRIPTED_JUDGE: "1"
+        run: |
+          export WATANE_HOME="$(mktemp -d)"
+          python3 tests/live_consumer.py
