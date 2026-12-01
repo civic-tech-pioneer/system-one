@@ -6,6 +6,7 @@ cargo fmt --manifest-path logic/Cargo.toml --check
 cargo clippy --manifest-path logic/Cargo.toml --target wasm32-wasip2 --all-targets -- -D warnings
 cargo fmt --manifest-path tests/fixtures/consumer/logic/Cargo.toml --check
 cargo clippy --manifest-path tests/fixtures/consumer/logic/Cargo.toml --target wasm32-wasip2 --all-targets -- -D warnings
+python3 scripts/check-ui-kit-source.py
 python3 scripts/copy-ui-kit.py ui-src --check
 rm -rf ui-src/node_modules
 WATANE_HOME=$(mktemp -d); export WATANE_HOME
