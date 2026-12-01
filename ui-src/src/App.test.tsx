@@ -9,6 +9,7 @@ afterEach(() => { dispose?.(); document.body.innerHTML = ''; });
 it('ac2_sends_typed_basis_and_shows_retained_verdict', async () => {
   const calls: { name: string; args: unknown }[] = [];
   window.watane = { call: vi.fn(async (name, args) => {
+    if (name === 'activity.read') return { ok: { callers: [], 'last-problem': null } };
     calls.push({ name, args });
     if (name === 'judge.start') return { ok: (args as { request: { id: string } }).request.id };
     return { ok: { ready: { stance: 'supports', score: 0.75, reasons: [{ text: 'Schedule says open', 'basis-ids': ['schedule'] }] } } };
@@ -25,13 +26,18 @@ it('ac2_sends_typed_basis_and_shows_retained_verdict', async () => {
   expect(root.textContent).toContain('0.75');
 });
 
-const mount = (call: (name: string, args: any) => Promise<unknown>) => {
+const quiet = { callers: [], 'last-problem': null };
+const mount = (call: (name: string, args: any) => Promise<unknown>, overview: () => unknown = () => quiet) => {
   const calls: { name: string; args: any }[] = [];
-  window.watane = { call: vi.fn(async (name: string, args: any) => { calls.push({ name, args }); return call(name, args); }) } as any;
+  const reads: number[] = [];
+  window.watane = { call: vi.fn(async (name: string, args: any) => {
+    if (name === 'activity.read') { reads.push(Date.now()); return { ok: overview() }; }
+    calls.push({ name, args }); return call(name, args);
+  }) } as any;
   const root = document.createElement('div'); document.body.append(root);
   dispose = render(() => <App />, root);
   const button = (text: string) => Array.from(root.querySelectorAll('button')).find(b => b.textContent === text)!;
-  return { root, calls, button };
+  return { root, calls, button, reads };
 };
 it('edited_request_after_start_gets_a_fresh_id', async () => {
   const { root, calls, button } = mount(async (name, args) => ({ ok: args.request?.id ?? null }));
@@ -139,4 +145,29 @@ it('add_uses_the_next_free_basis_item_number', () => {
   (second.querySelector('button') as HTMLButtonElement).click();
   button('Add item').click();
   expect(items()).toEqual(['schedule', 'item-2', 'item-1']);
+});
+
+it('ac2_lists_recent_requests_by_mod_without_content', async () => {
+  const { root } = mount(async () => ({ ok: null }), () => ({ callers: [
+    { caller: 'local/deliberation', recent: 3, open: 1, 'last-at': 1764633600000 },
+    { caller: 'page', recent: 1, open: 0, 'last-at': 1764633500000 }], 'last-problem': null }));
+  await vi.waitFor(() => expect(root.textContent).toContain('local/deliberation'));
+  const rows = Array.from(root.querySelectorAll('tbody tr')).map(tr => Array.from(tr.querySelectorAll('td')).slice(0, 3).map(td => td.textContent));
+  expect(rows).toEqual([['local/deliberation', '3', '1'], ['This page', '1', '0']]);
+});
+
+it('ac2_says_where_the_key_goes_and_who_may_ask_and_names_jev', async () => {
+  const { root } = mount(async () => ({ ok: null }), () => ({ callers: [], 'last-problem': 'no-account' }));
+  await vi.waitFor(() => expect(root.textContent).toContain('No judge key yet'));
+  expect(root.textContent).toContain('under Judge key');
+  expect(root.textContent).toContain('Used by');
+  expect(root.textContent).toContain('Jev');
+  expect(root.textContent).toContain('No requests yet.');
+});
+
+it('ac2_refreshes_the_activity_after_each_request', async () => {
+  const { button, reads } = mount(async (_name, args) => ({ ok: args.request.id }));
+  await vi.waitFor(() => expect(reads).toHaveLength(1));
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(reads).toHaveLength(2));
 });

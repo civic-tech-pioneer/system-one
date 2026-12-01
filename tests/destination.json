@@ -45,6 +45,15 @@
       "returns": {
         "err": "unknown-request-id"
       }
+    },
+    {
+      "call": "activity.read",
+      "returns": {
+        "ok": {
+          "callers": [],
+          "last-problem": "no judge origin of this mod matches the entered one"
+        }
+      }
     }
   ]
 }
