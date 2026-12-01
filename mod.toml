@@ -1,5 +1,7 @@
 name = "System One"
 summary = "Asks your Jev judge for typed judgments on behalf of the mods you let ask, with the key the app keeps."
 
+# judge = true   # design/TECHNICAL.md Q4: refused by watane-dev before watane S241 (v0.1.1 and v0.1.2)
+
 [http]
 hosts = ["api.typesafe.ai", "judge.test"]
