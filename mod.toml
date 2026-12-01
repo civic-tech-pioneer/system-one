@@ -1,2 +1,5 @@
 name = "System One"
-summary = "A scripted judge for trying decision making requests."
+summary = "Asks your Jev judge for typed judgments on behalf of the mods you let ask, with the key the app keeps."
+
+[http]
+hosts = ["api.typesafe.ai", "judge.test"]

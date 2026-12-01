@@ -1,0 +1,41 @@
+{
+  "fakes": {
+    "watane:host/https-stream": {
+      "start": {
+        "err": "full"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r1",
+          "claim": "The library is open",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "over-budget"
+      }
+    },
+    {
+      "call": "judge.poll",
+      "args": {
+        "id": "r1"
+      },
+      "returns": {
+        "err": "unknown-request-id"
+      }
+    }
+  ]
+}

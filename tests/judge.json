@@ -1,0 +1,696 @@
+{
+  "steps": [
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r1",
+          "claim": "The library is open",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r1"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r1",
+          "claim": "The library is open",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r1"
+      }
+    },
+    {
+      "call": "judge.poll",
+      "args": {
+        "id": "r1"
+      },
+      "returns": {
+        "ok": "pending"
+      }
+    },
+    {
+      "call": "judge.poll",
+      "args": {
+        "id": "r1"
+      },
+      "returns": {
+        "ok": "pending"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r1",
+          "claim": "Different claim",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "basis-refused"
+      }
+    },
+    {
+      "call": "judge.poll",
+      "args": {
+        "id": "absent"
+      },
+      "returns": {
+        "err": "unknown-request-id"
+      }
+    },
+    {
+      "call": "judge.cancel",
+      "args": {
+        "id": "r1"
+      },
+      "returns": {
+        "ok": null
+      }
+    },
+    {
+      "call": "judge.poll",
+      "args": {
+        "id": "r1"
+      },
+      "returns": {
+        "err": "cancelled"
+      }
+    },
+    {
+      "call": "judge.cancel",
+      "args": {
+        "id": "r1"
+      },
+      "returns": {
+        "ok": null
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r1",
+          "claim": "The library is open",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r1"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r1",
+          "claim": "Different claim",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "basis-refused"
+      }
+    },
+    {
+      "call": "judge.cancel",
+      "args": {
+        "id": "absent"
+      },
+      "returns": {
+        "err": "unknown-request-id"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "trigger",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "trigger"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "trigger-2",
+          "claim": "[[basis-refused]]",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "trigger-2"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "basis-32",
+          "claim": "A claim",
+          "basis": [
+            {
+              "id": "b0",
+              "text": "Item 0",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b1",
+              "text": "Item 1",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b2",
+              "text": "Item 2",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b3",
+              "text": "Item 3",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b4",
+              "text": "Item 4",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b5",
+              "text": "Item 5",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b6",
+              "text": "Item 6",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b7",
+              "text": "Item 7",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b8",
+              "text": "Item 8",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b9",
+              "text": "Item 9",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b10",
+              "text": "Item 10",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b11",
+              "text": "Item 11",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b12",
+              "text": "Item 12",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b13",
+              "text": "Item 13",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b14",
+              "text": "Item 14",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b15",
+              "text": "Item 15",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b16",
+              "text": "Item 16",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b17",
+              "text": "Item 17",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b18",
+              "text": "Item 18",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b19",
+              "text": "Item 19",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b20",
+              "text": "Item 20",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b21",
+              "text": "Item 21",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b22",
+              "text": "Item 22",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b23",
+              "text": "Item 23",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b24",
+              "text": "Item 24",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b25",
+              "text": "Item 25",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b26",
+              "text": "Item 26",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b27",
+              "text": "Item 27",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b28",
+              "text": "Item 28",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b29",
+              "text": "Item 29",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b30",
+              "text": "Item 30",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b31",
+              "text": "Item 31",
+              "bearing": "context",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "basis-32"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "basis-33",
+          "claim": "A claim",
+          "basis": [
+            {
+              "id": "b0",
+              "text": "Item 0",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b1",
+              "text": "Item 1",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b2",
+              "text": "Item 2",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b3",
+              "text": "Item 3",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b4",
+              "text": "Item 4",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b5",
+              "text": "Item 5",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b6",
+              "text": "Item 6",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b7",
+              "text": "Item 7",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b8",
+              "text": "Item 8",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b9",
+              "text": "Item 9",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b10",
+              "text": "Item 10",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b11",
+              "text": "Item 11",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b12",
+              "text": "Item 12",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b13",
+              "text": "Item 13",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b14",
+              "text": "Item 14",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b15",
+              "text": "Item 15",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b16",
+              "text": "Item 16",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b17",
+              "text": "Item 17",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b18",
+              "text": "Item 18",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b19",
+              "text": "Item 19",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b20",
+              "text": "Item 20",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b21",
+              "text": "Item 21",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b22",
+              "text": "Item 22",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b23",
+              "text": "Item 23",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b24",
+              "text": "Item 24",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b25",
+              "text": "Item 25",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b26",
+              "text": "Item 26",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b27",
+              "text": "Item 27",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b28",
+              "text": "Item 28",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b29",
+              "text": "Item 29",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b30",
+              "text": "Item 30",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b31",
+              "text": "Item 31",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b32",
+              "text": "Item 32",
+              "bearing": "context",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "basis-refused"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "empty-claim",
+          "claim": " ",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "basis-refused"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "dup",
+          "claim": "The library is open",
+          "basis": [
+            {
+              "id": "b1",
+              "text": "Item 1",
+              "bearing": "context",
+              "answered-by-asker": false
+            },
+            {
+              "id": "b1",
+              "text": "Item 1",
+              "bearing": "context",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "basis-refused"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "ctx",
+          "claim": "The library is open",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": "Monday"
+        }
+      },
+      "returns": {
+        "ok": "ctx"
+      }
+    }
+  ]
+}
