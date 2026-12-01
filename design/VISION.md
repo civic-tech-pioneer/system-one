@@ -28,6 +28,22 @@ expose those capabilities to other mods that need it."
   is one judge path.
 - **The participant**, whose key pays for each call, who enters it once on this mod's manager
   page, and who decides which mods may ask.
+- **Whoever tries Jev out**: the page lets a person put each kind of question Jev supports
+  to it and see the typed answer, before any mod depends on it.
+
+## Scope
+
+Small on purpose (the human, 2026-12-01: "We don't have to make this one very ambitious. Just
+enough for what we need right now."): the `judge` interface deliberation needs, and a simple
+page to try Jev's query types. No more models, interfaces or features until a story asks.
+
+## The page
+
+A simple playground: pick a query type Jev supports, fill in its inputs, send it, and see the
+typed result (verdict, score or probability, reasons) and any refusal by its cause. It also
+holds the key section and the list of mods that may ask. Simple, but styled like the other mods
+of the collection: slick, modern and minimal, built from the shared UI kit of `../attitudes`
+(tokens, type, spacing), so it looks like one family with them.
 
 ## Owns
 
@@ -55,11 +71,12 @@ expose those capabilities to other mods that need it."
 
 ## Order of work
 
-1. **The judge contract.** The `judge` interface designed once (it is public and costly to
+1. **The judge contract and the playground.** The `judge` interface designed once (it is public and costly to
    undo), its contract tests, and a scripted fake that passes them, so deliberation can build
-   on it (initiative collective-stack, part P13).
+   on it (initiative collective-stack, part P13); and the page to try each of Jev's query
+   types against the scripted judge.
 2. **The Jev mod.** The real mod behind the same interface, on the host's `judge` account, with
    its key section; it passes the same contract tests. Deliberation's demo then runs on real Jev
    (a deputy probe on the Mac; cloud teams use the scripted judge).
-3. Later, as stories need them: the checked claude-code provider moves its judging here; more
-   models and more interfaces.
+3. Later, only when a story asks: the checked claude-code provider moves its judging here;
+   other models or interfaces.

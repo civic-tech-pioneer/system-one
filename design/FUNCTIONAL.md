@@ -10,6 +10,11 @@ What the mod does, for people and for other mods. Below `VISION.md`, above `TECH
 - **F-GRANT-1** When the participant installs a mod that imports a System One interface, the
   consent names it ("lets this mod ask your judge, which uses your key"). Withdrawing that grant
   stops the mod's calls at once.
+- **F-TRY-1** On the page, the participant picks one of Jev's query types, fills its inputs,
+  sends it, and sees the typed result or the refusal and its cause. In a preview it runs
+  against the scripted judge.
+- **F-LOOK-1** The page uses the collection's shared UI kit (`../attitudes`): it looks like the
+  other mods, minimal and modern.
 - **F-SEE-1** The manager page lists the mods that may ask, and recent requests by mod, without
   their content.
 
