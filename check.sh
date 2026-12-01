@@ -21,5 +21,6 @@ watane-dev test --json
 watane-dev test --json --dir fake
 watane-dev test --json --dir tests/fixtures/consumer
 python3 tests/live_consumer.py
+python3 tests/preview_judge.py
 (cd ui-src && npm ci && npm test && npm run typecheck && npm run build)
 git diff --exit-code -- ui
