@@ -34,3 +34,12 @@ origin, POST only, no redirects, the host adds `Authorization`). Local and previ
 - **Q1** The WIT shape of C8 (record vs. text basis, the error variant), settled once in the
   first slice, Door C.
 - **Q2** How long an unread verdict is kept, and how many open requests a mod may have.
+
+## 4. Boundaries
+
+- **Who may ask.** Only a mod the participant granted `Call` on this mod's interface reaches it;
+  the host enforces the grant, and this mod checks the caller identity on every request so a
+  request id read by another mod gives nothing (`logic/`, planned). Attacker: a mod installed
+  without the grant, or one that guesses another's request id.
+- **The key.** It stays in the host's account `judge`; no interface returns it or the origin's
+  replies beyond the verdict (`logic/`, `wit/`, planned).
