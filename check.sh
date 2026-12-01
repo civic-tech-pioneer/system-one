@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+.claude/factory/check-docs.sh
+cargo fmt --manifest-path logic/Cargo.toml --check
+cargo clippy --manifest-path logic/Cargo.toml --target wasm32-wasip2 --all-targets -- -D warnings
+cargo fmt --manifest-path tests/fixtures/consumer/logic/Cargo.toml --check
+cargo clippy --manifest-path tests/fixtures/consumer/logic/Cargo.toml --target wasm32-wasip2 --all-targets -- -D warnings
+python3 scripts/copy-ui-kit.py ui-src --check
+rm -rf ui-src/node_modules
+WATANE_HOME=$(mktemp -d); export WATANE_HOME
+trap 'rm -rf "$WATANE_HOME"' EXIT
+watane-dev doctor --json
+watane-dev test --json
+watane-dev test --json --dir tests/fixtures/consumer
+python3 tests/live_consumer.py
+(cd ui-src && npm ci && npm test && npm run typecheck && npm run build)
+git diff --exit-code -- ui

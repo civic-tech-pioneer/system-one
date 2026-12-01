@@ -29,7 +29,7 @@ interface judge {
   record reason { text: string, basis-ids: list<string> }
   record verdict {
     stance: stance,
-    score: option<float32>,
+    score: option<f32>,
     reasons: list<reason>,
   }
   variant poll-state { pending, ready(verdict) }
@@ -67,6 +67,14 @@ The score means likelihood given only that basis; it is finite in [0, 1],
 absent only with `unsettled`, and 0.5 when the basis does not settle the claim.
 Every reason cites ids from this request's basis. A verdict is content, never
 authority for a grant, install or consent.
+
+The S246 scripted provider starts pending and becomes ready on its first poll;
+the next poll returns its verdict. It uses claim text to select the scripted
+case ("The library is open" supports, "The bridge is safe" opposes) when a
+matching basis item exists, and otherwise follows the balance of for and
+against items or returns unsettled. It never uses a key or network. A
+cancelled pending request remains a tombstone until expiry so poll can name
+`cancelled`; tombstones do not count toward the 32 open requests.
 
 ## 2. The model behind it
 

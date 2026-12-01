@@ -1,0 +1,93 @@
+{
+  "steps": [
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r2",
+          "claim": "The library is open",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r2"
+      }
+    },
+    {
+      "call": "judge.cancel",
+      "args": {
+        "id": "r2"
+      },
+      "returns": {
+        "ok": null
+      }
+    },
+    {
+      "call": "judge.poll",
+      "args": {
+        "id": "r2"
+      },
+      "returns": {
+        "err": "cancelled"
+      }
+    },
+    {
+      "call": "judge.cancel",
+      "args": {
+        "id": "r2"
+      },
+      "returns": {
+        "ok": null
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "bad",
+          "claim": "The library is open",
+          "basis": [
+            {
+              "id": "a",
+              "text": "x",
+              "bearing": "for",
+              "answered-by-asker": false
+            },
+            {
+              "id": "a",
+              "text": "y",
+              "bearing": "against",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "basis-refused"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "unavailable",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    }
+  ]
+}
