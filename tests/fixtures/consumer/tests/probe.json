@@ -1,0 +1,1 @@
+{"fakes":{"mods:system-one/judge":{"start":{"ok":"r"},"poll":{"ok":"pending"}}},"steps":[{"call":"probe.read-result","returns":""}]}

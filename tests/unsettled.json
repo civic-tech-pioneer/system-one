@@ -1,0 +1,42 @@
+{
+  "steps": [
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "u",
+          "claim": "Unknown",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "u"
+      }
+    },
+    {
+      "call": "judge.poll",
+      "args": {
+        "id": "u"
+      },
+      "returns": {
+        "ok": "pending"
+      }
+    },
+    {
+      "call": "judge.poll",
+      "args": {
+        "id": "u"
+      },
+      "returns": {
+        "ok": {
+          "ready": {
+            "stance": "unsettled",
+            "score": null,
+            "reasons": []
+          }
+        }
+      }
+    }
+  ]
+}
