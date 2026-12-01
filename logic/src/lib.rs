@@ -198,4 +198,15 @@ mod tests {
         assert_eq!(rows(&data).len(), 1);
         assert_eq!(rows(&data)[0]["id"], "second");
     }
+
+    #[test]
+    fn scripted_bridge_claim_opposes_even_when_for_items_outnumber() {
+        let r = json!({"claim":"The bridge is safe","basis":[
+            {"id":"a","text":"Painted","bearing":"for","answered":false},
+            {"id":"b","text":"New lights","bearing":"for","answered":false},
+            {"id":"c","text":"Inspection found damage","bearing":"against","answered":false}]});
+        let v = scripted(&r);
+        assert!(matches!(v.stance, Stance::Opposes));
+        assert_eq!(v.reasons[0].basis_ids, vec!["c"]);
+    }
 }
