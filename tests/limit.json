@@ -1,0 +1,489 @@
+{
+  "steps": [
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r0",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r0"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r1",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r1"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r2",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r2"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r3",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r3"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r4",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r4"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r5",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r5"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r6",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r6"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r7",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r7"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r8",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r8"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r9",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r9"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r10",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r10"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r11",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r11"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r12",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r12"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r13",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r13"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r14",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r14"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r15",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r15"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r16",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r16"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r17",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r17"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r18",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r18"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r19",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r19"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r20",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r20"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r21",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r21"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r22",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r22"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r23",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r23"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r24",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r24"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r25",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r25"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r26",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r26"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r27",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r27"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r28",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r28"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r29",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r29"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r30",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r30"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "r31",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "r31"
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "overflow",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "over-budget"
+      }
+    },
+    {
+      "call": "judge.cancel",
+      "args": {
+        "id": "r0"
+      },
+      "returns": {
+        "ok": null
+      }
+    },
+    {
+      "call": "judge.start",
+      "args": {
+        "request": {
+          "id": "new",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": "new"
+      }
+    }
+  ]
+}
