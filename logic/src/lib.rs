@@ -6,13 +6,16 @@ mod jev;
 mod lifecycle;
 
 use crate::lifecycle::Engine;
+use exports::mods::system_one::activity::{
+    ActivityError, CallerActivity, Guest as ActivityGuest, Overview,
+};
 use exports::mods::system_one::judge::{Guest, JudgeError, PollState, Request};
 use exports::watane::host::stream_sink::Guest as SinkGuest;
 use exports::watane::host::timer_sink::Guest as TimerGuest;
 use serde_json::{Value, json};
 use watane::host::claude_types::StartError;
 use watane::host::streams::{Item, Outcome, SinkOutcome};
-use watane::host::{https_stream, state, streams};
+use watane::host::{caller, https_stream, state, streams};
 
 struct Mod;
 
@@ -148,9 +151,126 @@ impl SinkGuest for Mod {
     }
 }
 
+/// Per caller: requests started in the last 24 hours, open requests and the last start; most
+/// recent first. Only identities and counts: no claim, basis, request id or verdict.
+fn activity_of(data: &Value, now: u64) -> Vec<CallerActivity> {
+    let mut callers: Vec<CallerActivity> = Vec::new();
+    fn entry<'a>(callers: &'a mut Vec<CallerActivity>, who: &str) -> &'a mut CallerActivity {
+        let at = match callers.iter().position(|c| c.caller == who) {
+            Some(at) => at,
+            None => {
+                callers.push(CallerActivity {
+                    caller: who.to_owned(),
+                    recent: 0,
+                    open: 0,
+                    last_at: 0,
+                });
+                callers.len() - 1
+            }
+        };
+        &mut callers[at]
+    }
+    for start in data["starts"].as_array().into_iter().flatten() {
+        let (Some(who), Some(at)) = (start["caller"].as_str(), start["at"].as_u64()) else {
+            continue;
+        };
+        if at.saturating_add(lifecycle::RETENTION_MS) > now {
+            let c = entry(&mut callers, who);
+            c.recent += 1;
+            c.last_at = c.last_at.max(at);
+        }
+    }
+    for row in lifecycle::rows(data) {
+        if let Some(who) = row["caller"].as_str()
+            && row["status"] != "cancelled"
+        {
+            entry(&mut callers, who).open += 1;
+        }
+    }
+    callers.sort_by(|a, b| b.last_at.cmp(&a.last_at).then(a.caller.cmp(&b.caller)));
+    callers
+}
+
+/// The page's view for a caller: only `page` may read it.
+fn overview_for(
+    identity: &str,
+    data: &Value,
+    now: u64,
+    problem: Option<String>,
+) -> Result<Overview, ActivityError> {
+    if identity != "page" {
+        return Err(ActivityError::NotPage);
+    }
+    Ok(Overview {
+        callers: activity_of(data, now),
+        last_problem: problem,
+    })
+}
+
+impl ActivityGuest for Mod {
+    fn read() -> Result<Overview, ActivityError> {
+        overview_for(
+            &caller::identity(),
+            &lifecycle::load(),
+            lifecycle::now_ms(),
+            state::get(LAST_PROBLEM).map(|b| String::from_utf8_lossy(&b).into_owned()),
+        )
+    }
+}
+
 impl TimerGuest for Mod {
     fn fired(id: String) {
         lifecycle::fired::<Jev>(id)
     }
 }
 export!(Mod);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ac1_only_the_page_reads_activity() {
+        let data = json!({"rows": [], "starts": []});
+        for who in ["local/other", "agent:helper", "host", "pub/system-one"] {
+            assert!(matches!(
+                overview_for(who, &data, 0, Some("no-account".into())),
+                Err(ActivityError::NotPage)
+            ));
+        }
+        let page = overview_for("page", &data, 0, Some("no-account".into())).unwrap();
+        assert_eq!(page.last_problem.as_deref(), Some("no-account"));
+    }
+
+    #[test]
+    fn ac1_activity_counts_by_caller_without_content() {
+        let day = lifecycle::RETENTION_MS;
+        let now = 10 * day;
+        let data = json!({
+            "starts": [
+                {"caller": "local/deliberation", "at": now - 5},
+                {"caller": "local/deliberation", "at": now - 9},
+                {"caller": "local/deliberation", "at": now - day},
+                {"caller": "page", "at": now - 1}
+            ],
+            "rows": [
+                {"caller": "local/deliberation", "id": "secret-id", "status": "pending", "request": {"claim": "secret"}},
+                {"caller": "local/deliberation", "id": "x", "status": "cancelled"},
+                {"caller": "local/old", "id": "y", "status": "ready"}
+            ]
+        });
+        let got = activity_of(&data, now);
+        let flat: Vec<_> = got
+            .iter()
+            .map(|c| (c.caller.as_str(), c.recent, c.open, c.last_at))
+            .collect();
+        assert_eq!(
+            flat,
+            [
+                ("page", 1, 0, now - 1),
+                ("local/deliberation", 2, 1, now - 5),
+                ("local/old", 0, 1, 0)
+            ]
+        );
+    }
+}

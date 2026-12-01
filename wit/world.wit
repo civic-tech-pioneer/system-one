@@ -10,4 +10,5 @@ world system-one {
   // The mod consumes each Jev stream it starts (TECHNICAL 2).
   export watane:host/stream-sink@0.1.0;
   export judge;
+  export activity;
 }
