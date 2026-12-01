@@ -5,22 +5,68 @@ How. Below `FUNCTIONAL.md`. Signatures live here once designed.
 ## 1. The judge interface (collective-stack C8)
 
 Agreed between system-one (provider) and deliberation (consumer), ledger
-`../initiatives/collective-stack.md`, contract C8. Not yet a WIT file: the first slice designs
-it once (a public interface, costly to undo) against this text:
+`../initiatives/collective-stack.md`, contract C8. The public signature is
+`wit/judge.wit` in package `mods:system-one@0.1.0`:
 
-- `start(claim, basis, optional context) -> request id`; `poll(request id)`;
-  `cancel(request id)`. Each call returns within its budget; a repeated `start` with the same
-  request id judges once.
-- The basis is plain text: the claim (one sentence); a short list of items bearing on it, each
-  with a stable id, its text and `for`, `against` or `context`; optionally crux answers already
-  given, marked "answered by the asker".
-- The verdict is a record kept until read: `supports`, `opposes` or `unsettled`; a score in
-  [0, 1] ("how likely the claim is true given only this basis"; 0.5 when the basis does not
-  settle it; may be absent with `unsettled`); reasons as short texts, each citing basis item
-  ids.
-- Its own refusals name their cause: over budget, unknown request id, basis refused, judge
-  unavailable, cancelled. A host refusal (ungranted, withdrawn, mod absent) is the host's.
-- Reached only through watane's `Call { interface, provider }` grant (pkg 4.5).
+```wit
+package mods:system-one@0.1.0;
+
+interface judge {
+  enum bearing { %for, against, context }
+  record basis-item {
+    id: string,
+    text: string,
+    bearing: bearing,
+    answered-by-asker: bool,
+  }
+  record request {
+    id: string,
+    claim: string,
+    basis: list<basis-item>,
+    context: option<string>,
+  }
+  enum stance { supports, opposes, unsettled }
+  record reason { text: string, basis-ids: list<string> }
+  record verdict {
+    stance: stance,
+    score: option<float32>,
+    reasons: list<reason>,
+  }
+  variant poll-state { pending, ready(verdict) }
+  enum judge-error {
+    over-budget,
+    unknown-request-id,
+    basis-refused,
+    judge-unavailable,
+    cancelled,
+  }
+  start: func(request: request) -> result<string, judge-error>;
+  poll: func(id: string) -> result<poll-state, judge-error>;
+  cancel: func(id: string) -> result<_, judge-error>;
+}
+```
+
+The caller supplies the request id so a lost `start` response can be retried.
+The same caller, id and request fields return the id without judging twice;
+different fields under that id yield `basis-refused`. Requests are keyed by
+`watane:host/caller.identity` and id, so another caller cannot read them.
+The host enforces `Call { interface: mods:system-one/judge@0.1.0, provider }`
+and passes its own refusals unchanged; `judge-error` names provider refusals.
+
+`poll` returns `pending` until ready and then the same `ready(verdict)` on every
+call until `cancel(id)` releases it or retention expires. A later poll gets
+`unknown-request-id`. A cancelled in-flight request returns `cancelled` while
+its tombstone remains. A caller may hold at most 32 open requests; a 33rd gets
+`over-budget`. Each request, including a retained verdict or tombstone, expires
+24 hours after its first start. The limit is per caller identity. The fake
+uses the host's durable timer to enforce expiration even while the page is
+closed. `cancel` releases a ready verdict immediately. Its repeat is harmless.
+
+The basis is a typed list with stable ids, bearing and asker attribution.
+The score means likelihood given only that basis; it is finite in [0, 1],
+absent only with `unsettled`, and 0.5 when the basis does not settle the claim.
+Every reason cites ids from this request's basis. A verdict is content, never
+authority for a grant, install or consent.
 
 ## 2. The model behind it
 
@@ -31,9 +77,8 @@ origin, POST only, no redirects, the host adds `Authorization`). Local and previ
 
 ## 3. Open questions
 
-- **Q1** The WIT shape of C8 (record vs. text basis, the error variant), settled once in the
-  first slice, Door C.
-- **Q2** How long an unread verdict is kept, and how many open requests a mod may have.
+- **Q1 (settled by deputy, S246)** The WIT above is C8's public shape.
+- **Q2 (settled for S246)** 24-hour retention and 32 open requests per caller.
 
 ## 4. Boundaries
 
