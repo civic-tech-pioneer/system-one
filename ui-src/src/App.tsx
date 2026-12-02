@@ -30,6 +30,9 @@ export default function App() {
   const [busy, setBusy] = createSignal(false);
   const [activity, setActivity] = createSignal<Overview | null>(null);
   let lastAttempt: { signature: string; id: string } | undefined;
+  const fields = () => ({ claim: claim(), basis: items(), context: context() || null });
+  const [sent, setSent] = createSignal<{ signature: string; claim: string } | null>(null);
+  const stale = () => { const s = sent(); return s && s.signature !== JSON.stringify(fields()) ? s : null; };
   const refresh = async () => {
     try { setActivity(value<Overview>(await window.watane.call('activity.read', {}))); } catch { /* the page shows the last view */ }
   };
@@ -39,8 +42,8 @@ export default function App() {
     setBusy(true);
     try {
       if (action === 'start') {
-        const fields = { claim: claim(), basis: items(), context: context() || null };
-        const signature = JSON.stringify(fields);
+        const asked = fields();
+        const signature = JSON.stringify(asked);
         const id = lastAttempt?.signature === signature && !verdict() ? lastAttempt.id : newId();
         lastAttempt = { signature, id };
         const replaced = requestId();
@@ -48,8 +51,8 @@ export default function App() {
           try { await window.watane.call('judge.cancel', { id: replaced }); } catch { /* best effort */ }
         }
         if (id !== requestId()) { setRequestId(''); setVerdict(null); }
-        value<string>(await window.watane.call('judge.start', { request: { id, ...fields } }));
-        setRequestId(id);
+        value<string>(await window.watane.call('judge.start', { request: { id, ...asked } }));
+        setRequestId(id); setSent({ signature, claim: asked.claim });
         setStatus(`Request ${id} started. Poll for the verdict.`);
         setVerdict(null);
       } else if (action === 'poll') {
@@ -58,7 +61,7 @@ export default function App() {
         else { setVerdict(result.ready); setStatus('Verdict ready. It remains available for another poll.'); }
       } else {
         value<null>(await window.watane.call('judge.cancel', { id: requestId() }));
-        setStatus('Request cancelled or released.'); setVerdict(null); setRequestId(''); lastAttempt = undefined;
+        setStatus('Request cancelled or released.'); setVerdict(null); setRequestId(''); setSent(null); lastAttempt = undefined;
       }
     } catch (error) { setStatus(`Refused: ${error instanceof Error ? error.message : String(error)}`); }
     finally { setBusy(false); void refresh(); }
@@ -70,7 +73,7 @@ export default function App() {
       <For each={items()}>{(item, index) => <fieldset class="item"><legend>Item {index() + 1}</legend><label>Stable ID<input aria-label={`Item ${index() + 1} ID`} value={item.id} onInput={e => update(index(), { id: e.currentTarget.value })} /></label><label>Text<textarea aria-label={`Item ${index() + 1} text`} value={item.text} onInput={e => update(index(), { text: e.currentTarget.value })} /></label><label>Bearing<select aria-label={`Item ${index() + 1} bearing`} value={item.bearing} onChange={e => update(index(), { bearing: e.currentTarget.value as Item['bearing'] })}><option value="for">For</option><option value="against">Against</option><option value="context">Context</option></select></label><label class="check"><input type="checkbox" checked={item['answered-by-asker']} onChange={e => update(index(), { 'answered-by-asker': e.currentTarget.checked })} /> Answered by the asker</label><button type="button" class="quiet" onClick={() => setItems(current => current.filter((_, i) => i !== index()))}>Remove</button></fieldset>}</For>
       <label>Optional context<textarea aria-label="Optional context" value={context()} onInput={e => setContext(e.currentTarget.value)} /></label>
       <div class="actions"><button disabled={busy()} onClick={() => run('start')}>Send to judge</button><button disabled={busy() || !requestId()} onClick={() => run('poll')}>Poll result</button><button disabled={busy() || !requestId()} onClick={() => run('cancel')}>Cancel / release</button></div>
-    </section><section class="panel response" aria-live="polite"><div class="section-heading"><h2>Response</h2><Provenance capability="System One judge" source="Jev" /></div><p role="status">{status()}</p><Show when={requestId()}><p><Subject id={requestId()} title="Request" /></p></Show><Show when={verdict()}>{result => <><p class="stance">{result().stance}</p><p>Score: {result().score === null ? '—' : result().score}</p><h3>Reasons</h3><Show when={result().reasons.length} fallback={<p>No basis item settles this claim.</p>}><ul><For each={result().reasons}>{reason => <li>{reason.text} <small>Basis: {reason['basis-ids'].join(', ')}</small></li>}</For></ul></Show></>}</Show></section>
+    </section><section class="panel response" aria-live="polite"><div class="section-heading"><h2>Response</h2><Provenance capability="System One judge" source="Jev" /></div><p role="status">{status()}</p><Show when={requestId()}><p><Subject id={requestId()} title="Request" /></p></Show><Show when={verdict()}>{result => <><Show when={stale()}>{old => <p class="note stale" role="note">Stale: this verdict judged "{old().claim}" (request {requestId()}), not your edit. Send to judge to ask about the edit.</p>}</Show><p class="stance">{result().stance}</p><p>Score: {result().score === null ? '—' : result().score}</p><h3>Reasons</h3><Show when={result().reasons.length} fallback={<p>No basis item settles this claim.</p>}><ul><For each={result().reasons}>{reason => <li>{reason.text} <small>Basis: {reason['basis-ids'].join(', ')}</small></li>}</For></ul></Show></>}</Show></section>
     <section class="panel" aria-label="Recent requests"><div class="section-heading"><h2>Recent requests by mod</h2><button type="button" class="quiet" onClick={() => void refresh()}>Refresh</button></div><p>Who asked in the last 24 hours. Only counts: never a claim, a basis or a verdict.</p>
       <Show when={activity()?.['last-problem']}>{problem => <p class="problem" role="note">{problemHint(problem())}</p>}</Show>
       <Show when={activity()?.callers.length} fallback={<p>No requests yet.</p>}><table><thead><tr><th>Asked by</th><th>Last 24 hours</th><th>Open</th><th>Last asked</th></tr></thead><tbody><For each={activity()?.callers}>{c => <tr><td>{c.caller === 'page' ? 'This page' : c.caller}</td><td>{c.recent}</td><td>{c.open}</td><td>{when(c['last-at'])}</td></tr>}</For></tbody></table></Show>
