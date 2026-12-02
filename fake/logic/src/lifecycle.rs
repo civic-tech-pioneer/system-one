@@ -235,12 +235,21 @@ pub fn cancel<E: Engine>(id: String) -> Result<(), JudgeError> {
     Ok(())
 }
 
+/// The rows a timer's firing ends: none unless the host fired it (`origin` present; TECHNICAL 4).
+pub fn expire_fired(data: &mut Value, origin: Option<String>, timer: &str) -> Vec<Value> {
+    if origin.is_none() {
+        return Vec::new();
+    }
+    expire(data, timer)
+}
+
 pub fn fired<E: Engine>(id: String) {
-    if timers::firing_origin().is_none() {
+    let mut data = load();
+    let gone = expire_fired(&mut data, timers::firing_origin(), &id);
+    if gone.is_empty() {
         return;
     }
-    let mut data = load();
-    for row in expire(&mut data, &id) {
+    for row in gone {
         if row["status"] == "pending" {
             E::end(&row);
         }
@@ -271,6 +280,25 @@ mod lifecycle_tests {
         prune(&mut data, 150);
         assert_eq!(data["released"].as_array().unwrap().len(), 1);
         assert_eq!(data["released"][0]["id"], "future");
+    }
+
+    #[test]
+    fn fired_changes_nothing_unless_the_host_fires_it() {
+        let rows = json!({"rows": [
+            {"timer":"judge-expire-0","id":"due","status":"pending"},
+            {"timer":"judge-expire-1","id":"other","status":"pending"}
+        ]});
+        let mut data = rows.clone();
+        assert!(expire_fired(&mut data, None, "judge-expire-0").is_empty());
+        assert_eq!(
+            data, rows,
+            "a call with no firing origin is not the host's timer"
+        );
+        let gone = expire_fired(&mut data, Some("host".into()), "judge-expire-0");
+        assert_eq!(gone.len(), 1);
+        assert_eq!(gone[0]["id"], "due");
+        assert_eq!(rows_mut(&mut data).len(), 1);
+        assert_eq!(data["rows"][0]["id"], "other");
     }
 
     #[test]
