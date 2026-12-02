@@ -6,12 +6,19 @@ whose scripted judge answers with the Jev plays of `tests/preview/`. Steps compa
 `watane-dev test` compares them, with one difference: a `poll` that expects anything but
 `pending` polls again while the mod answers `pending` (the verdict arrives through a stream).
 
+Each preview with plays runs `scripted-responses` with `--log` (a wrapper that
+WATANE_SCRIPTED_RESPONSES names, dev 18.4), and the judge's own receipts must show that every request
+reached it as `POST /v1/systemone` with exactly one `authorization`, the host's fixture key
+(the plays' `judge_key`): the mod adds none of its own (TECHNICAL 4, "The key").
+
 A scripted judge needs a development build of `watane` (host 19.9). With a release build the
 preview has none: this script then says so and stops, unless REQUIRE_SCRIPTED_JUDGE=1, which the
 CI job `preview-judge` sets.
 """
 import json
+import base64
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -28,14 +35,96 @@ class NoScriptedJudge(Exception):
     pass
 
 
+def scripted_program():
+    """The `scripted-responses` that dev would run (dev 18.4), or None."""
+    named = os.environ.get('WATANE_SCRIPTED_RESPONSES')
+    if named:
+        return os.path.realpath(named)
+    dev = shutil.which('watane-dev')
+    beside = dev and os.path.join(os.path.dirname(os.path.realpath(dev)), 'scripted-responses')
+    if beside and os.access(beside, os.X_OK):
+        return beside
+    found = shutil.which('scripted-responses')
+    return found and os.path.realpath(found)
+
+
+def logging_program(log):
+    """A wrapper that runs the scripted judge with `--log <log>`. The host clears the
+    environment of the child (host 19.9), so every path in it is absolute."""
+    program = scripted_program()
+    if not program:
+        raise NoScriptedJudge('no scripted-responses beside watane-dev or on PATH')
+    path = os.path.join(tempfile.mkdtemp(), 'scripted-responses')
+    with open(path, 'w') as f:
+        f.write("#!/bin/sh\nexec '%s' \"$@\" --log '%s'\n" % (program, log))
+    os.chmod(path, 0o755)
+    return path
+
+
+def check_receipts(receipts, key):
+    """Every request that reached the judge is `POST /v1/systemone` with exactly one
+    `authorization`, `Bearer <key>`: the host's key and none of the mod's."""
+    if not receipts:
+        raise AssertionError('the scripted judge received no request')
+    for name, r in receipts:
+        auth = [v for k, v in r['headers'] if k.lower() == 'authorization']
+        if auth != ['Bearer ' + key]:
+            raise AssertionError(f'judge request {name}: authorization {auth}, expected the '
+                                 f"host's fixture key once")
+        if (r['method'], r['path']) != ('POST', '/v1/systemone'):
+            raise AssertionError(f"judge request {name}: {r['method']} {r['path']}")
+
+
+def read_receipts(log):
+    folder = os.path.join(log, 'judge')
+    names = sorted(os.listdir(folder), key=lambda n: int(n.split('.')[0])) \
+        if os.path.isdir(folder) else []
+    receipts = []
+    for name in names:
+        with open(os.path.join(folder, name)) as f:
+            receipts.append((name, json.load(f)))
+    return receipts
+
+
+def receipts_checked(preview, script):
+    receipts = read_receipts(preview['receipts'])
+    check_receipts(receipts, script['judge_key'])
+    return len(receipts)
+
+
+def self_test():
+    """check_receipts refuses another key, a second authorization and a wrong route."""
+    good = {'method': 'POST', 'path': '/v1/systemone',
+            'headers': [['content-type', 'application/json'], ['Authorization', 'Bearer k']]}
+    check_receipts([('1.json', good)], 'k')
+    bad = [
+        [],
+        [('1.json', {**good, 'headers': [['authorization', 'Bearer other']]})],
+        [('1.json', {**good, 'headers': good['headers'] + [['authorization', 'Bearer k']]})],
+        [('1.json', {**good, 'headers': [['content-type', 'application/json']]})],
+        [('1.json', {**good, 'path': '/v1/other'})],
+    ]
+    for receipts in bad:
+        try:
+            check_receipts(receipts, 'k')
+        except AssertionError:
+            continue
+        raise AssertionError(f'check_receipts accepted {receipts}')
+
+
 def serve(script):
     args = ['watane-dev', 'serve', '--json', '--dir', ROOT]
+    env = dict(os.environ)
+    log = None
     if script is not None:
         path = os.path.join(tempfile.mkdtemp(), 'script.json')
         with open(path, 'w') as f:
             json.dump(script, f)
         args += ['--script', path]
-    out = subprocess.run(args, text=True, capture_output=True)
+        if script.get('plays'):
+            log = tempfile.mkdtemp()
+            env['WATANE_SCRIPTED_RESPONSES'] = logging_program(log)
+    out = subprocess.run(args, text=True, capture_output=True, env=env)
     result = json.loads(out.stdout.splitlines()[-1])
     if script is not None and not result['ok'] \
             and [e['code'] for e in result['errors']] == ['env.preview_start']:
@@ -44,6 +133,7 @@ def serve(script):
     if not result['ok']:
         raise AssertionError('serve failed: ' + json.dumps(result['errors'])[:2000])
     preview = result['result']
+    preview['receipts'] = log
     if script is not None and script.get('plays') and not preview.get('judge_origin'):
         stop()
         raise NoScriptedJudge(json.dumps(result.get('warnings')))
@@ -107,13 +197,16 @@ def plays(name):
 def contract_file(name):
     with open(os.path.join(ROOT, 'fake', 'tests', name + '.json')) as f:
         steps = json.load(f)['steps']
-    preview = serve(plays(name))
+    script = plays(name)
+    preview = serve(script)
     try:
         for i, step in enumerate(steps, 1):
             run_step(preview, f'fake/tests/{name}.json step {i}', step)
     finally:
         stop()
-    print(f'preview judge: fake/tests/{name}.json passed on the real mod ({len(steps)} steps)')
+    n = receipts_checked(preview, script)
+    print(f'preview judge: fake/tests/{name}.json passed on the real mod ({len(steps)} steps); '
+          f"the judge got the host's key on each of its {n} requests")
 
 
 def request(id_, claim='The library is open'):
@@ -132,7 +225,8 @@ def unavailable(preview, id_, problem):
 
 
 def failures():
-    preview = serve(plays('failures'))
+    script = plays('failures')
+    preview = serve(script)
     try:
         # The plays answer in this order: down, a Jev error, an unreadable 200, then a verdict.
         unavailable(preview, 'down', 'failed')
@@ -148,7 +242,9 @@ def failures():
             raise AssertionError(f'activity: {callers}')
     finally:
         stop()
-    print('preview judge: down, a Jev error and an unreadable answer are judge-unavailable')
+    n = receipts_checked(preview, script)
+    print('preview judge: down, a Jev error and an unreadable answer are judge-unavailable; '
+          f"the judge got the host's key on each of its {n} requests")
     preview = serve(None)
     try:
         unavailable(preview, 'no-account', 'no-account')
@@ -158,6 +254,7 @@ def failures():
 
 
 def main():
+    self_test()
     try:
         for name in CONTRACT:
             contract_file(name)
