@@ -171,3 +171,27 @@ it('ac2_refreshes_the_activity_after_each_request', async () => {
   button('Send to judge').click();
   await vi.waitFor(() => expect(reads).toHaveLength(2));
 });
+
+it('poll_after_an_unsent_edit_marks_the_verdict_stale', async () => {
+  const { root, calls, button } = mount(async (name, args) => name === 'judge.start'
+    ? { ok: args.request.id }
+    : { ok: { ready: { stance: 'supports', score: 0.75, reasons: [] } } });
+  const stale = () => root.querySelector('.stale');
+  const claim = root.querySelector('input[aria-label="Claim"]') as HTMLInputElement;
+  const edit = (text: string) => { claim.value = text; claim.dispatchEvent(new InputEvent('input', { bubbles: true })); };
+  button('Send to judge').click();
+  await vi.waitFor(() => expect(button('Poll result').disabled).toBe(false));
+  button('Poll result').click();
+  await vi.waitFor(() => expect(root.textContent).toContain('Verdict ready.'));
+  expect(stale()).toBeNull();
+  edit('The bridge is safe');
+  await vi.waitFor(() => expect(button('Poll result').disabled).toBe(false));
+  button('Poll result').click();
+  await vi.waitFor(() => expect(calls.filter(c => c.name === 'judge.poll')).toHaveLength(2));
+  const id = calls[0].args.request.id;
+  await vi.waitFor(() => expect(stale()?.textContent).toBe(
+    `Stale: this verdict judged "The library is open" (request ${id}), not your edit. Send to judge to ask about the edit.`));
+  expect(root.textContent).toContain('supports');
+  edit('The library is open');
+  await vi.waitFor(() => expect(stale()).toBeNull());
+});
