@@ -49,3 +49,14 @@ Outcomes (each issue's check):
 Touches: `mod.toml`, `.github/workflows/`, `logic/`, `tests/`, the playground's poll view in `ui-src/` only as far as #5 needs. Interfaces: none changed (the judge WIT stays `mods:system-one/judge@0.1.0`).
 Constraints: no real Jev key needed (the scripted judge); the PR body lists `Fixes #11`, `#10`, `#4`, `#5`.
 Merged 2026-12-02 PR #13. System One installs as the judge-key mod (`judge = true`, accepted by watane v0.1.3), and the playground no longer shows an old verdict under an edited claim. Closes collective-stack P13 outcome 1. Builder claude, reviewer codex (user-sim in Codex for the first time); r1 0/1 approve (P1.1 unused import: not worth an issue). ~0.8 h in flight.
+
+### S307: system-one upkeep, playground release and look (#6, #7)
+
+Sketched 2026-12-03 05:22 UTC by Deputy Scissors. Upkeep lane, exempt from the size rule (no story is ready on the ledger). Builder codex (rule 3: S305 is Claude, S306 Codex; Codex builds two in three), reviewer claude. spec-check: not rerun (one TECHNICAL 1 line at most).
+Issues: #6 (a reload or close with a request open leaves it open 24 h: best-effort `judge.cancel` on pagehide, or record it in TECHNICAL 1 beside the 32-open rule), #7 (the playground's primary buttons and eyebrow follow the Drift house style, as the mod template now ships it, instead of the kit accent).
+Outcomes (user-sim, on the real programs):
+1. Closing or reloading the playground with a request open either cancels it (the next poll of that id reports cancelled) or TECHNICAL 1 says plainly that it stays open up to 24 h; the PR names which and why (#6).
+2. The playground's primary buttons and eyebrow match Drift's rules (one pri button per view, tokens as they are, 4.5:1 text in light and dark) (#7). The PR body lists `Fixes #n` per issue closed.
+Touches: the playground page (`ui/`, `ui-src/` if present), `design/TECHNICAL.md` 1 (only if #6 is recorded instead of fixed), `factory/tasks/`. Interfaces: none (C8 unchanged; `cancel` is already in it).
+Constraints: no edits outside system-one; C8 and the host account path unchanged. `deputy compares`: the playground in light and dark at 1280 and 375 px against Drift (screenshots on the PR).
+Merged 2026-12-03 PR #17 (7b407364). The playground now says truthfully that a closed or reloaded page leaves its request open until it expires 24 h after sending, and its actions and eyebrow follow Drift in light and dark. Builder codex, reviewer claude; r1 0/5 approve, deputy compare sent back D1.1 (dark border) and D1.2 (note wording), r2 0/1 approve. A1.1 reload lockout accepted (TECHNICAL 1, not protected). Polish -> #18, #19. ~1.0 h in flight.
