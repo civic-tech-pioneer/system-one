@@ -64,7 +64,9 @@ call until `cancel(id)` releases it or retention expires. A later poll gets
 its tombstone remains. A caller may hold at most 32 open requests; a 33rd gets
 `over-budget`; so does a caller's 257th judged request within 24 hours
 (S268: each judged request spends the participant's key, section 2). Each request, including a retained verdict or tombstone, expires
-24 hours after its first start. The limit is per caller identity. The fake
+24 hours after its first start. Closing or reloading the playground does not cancel
+its open request: it remains open until the person cancels it or its 24-hour
+expiry. The limit is per caller identity. The fake
 uses the host's durable timer to enforce expiration even while the page is
 closed. `cancel` releases a ready verdict immediately. Its repeat is harmless.
 The fake removes a ready request's full row and cancels its per-request timer,
