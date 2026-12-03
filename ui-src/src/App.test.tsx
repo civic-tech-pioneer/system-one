@@ -195,3 +195,14 @@ it('poll_after_an_unsent_edit_marks_the_verdict_stale', async () => {
   edit('The library is open');
   await vi.waitFor(() => expect(stale()).toBeNull());
 });
+
+it('ac1_explains_request_lifetime_on_page_close', () => {
+  const { root } = mount(async () => ({ ok: null }));
+  expect(root.textContent).toContain('Closing or reloading this page leaves a request open until you cancel it or it expires after 24 hours.');
+});
+
+it('ac1_marks_only_send_as_primary', () => {
+  const { root, button } = mount(async () => ({ ok: null }));
+  expect(button('Send to judge').classList.contains('pri')).toBe(true);
+  expect(Array.from(root.querySelectorAll('button.pri'))).toEqual([button('Send to judge')]);
+});
