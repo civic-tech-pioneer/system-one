@@ -4,6 +4,16 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## In flight
 
+### S307: system-one upkeep, playground release and look (#6, #7)
+
+Sketched 2026-12-03 05:22 UTC by Deputy Scissors. Upkeep lane, exempt from the size rule (no story is ready on the ledger). Builder codex (rule 3: S305 is Claude, S306 Codex; Codex builds two in three), reviewer claude. spec-check: not rerun (one TECHNICAL 1 line at most).
+Issues: #6 (a reload or close with a request open leaves it open 24 h: best-effort `judge.cancel` on pagehide, or record it in TECHNICAL 1 beside the 32-open rule), #7 (the playground's primary buttons and eyebrow follow the Drift house style, as the mod template now ships it, instead of the kit accent).
+Outcomes (user-sim, on the real programs):
+1. Closing or reloading the playground with a request open either cancels it (the next poll of that id reports cancelled) or TECHNICAL 1 says plainly that it stays open up to 24 h; the PR names which and why (#6).
+2. The playground's primary buttons and eyebrow match Drift's rules (one pri button per view, tokens as they are, 4.5:1 text in light and dark) (#7). The PR body lists `Fixes #n` per issue closed.
+Touches: the playground page (`ui/`, `ui-src/` if present), `design/TECHNICAL.md` 1 (only if #6 is recorded instead of fixed), `factory/tasks/`. Interfaces: none (C8 unchanged; `cancel` is already in it).
+Constraints: no edits outside system-one; C8 and the host account path unchanged. `deputy compares`: the playground in light and dark at 1280 and 375 px against Drift (screenshots on the PR).
+
 ## Sketched
 
 ## Done
