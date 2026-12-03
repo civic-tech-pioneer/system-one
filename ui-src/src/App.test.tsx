@@ -196,12 +196,13 @@ it('poll_after_an_unsent_edit_marks_the_verdict_stale', async () => {
   await vi.waitFor(() => expect(stale()).toBeNull());
 });
 
-it('ac1_explains_request_lifetime_on_page_close', () => {
+it('s307_1_ac2_explains_request_lifetime_beside_actions', () => {
   const { root } = mount(async () => ({ ok: null }));
-  expect(root.textContent).toContain('Closing or reloading this page leaves a request open until you cancel it or it expires after 24 hours.');
+  expect(root.querySelector('.actions')?.nextElementSibling?.textContent).toBe('Closing or reloading this page leaves a request open until it expires, 24 hours after you sent it. Cancel / release it first to free it now.');
+  expect(root.querySelector('.actions')?.nextElementSibling?.classList.contains('note')).toBe(true);
 });
 
-it('ac1_marks_only_send_as_primary', () => {
+it('s307_2_ac1_marks_only_send_as_primary', () => {
   const { root, button } = mount(async () => ({ ok: null }));
   expect(button('Send to judge').classList.contains('pri')).toBe(true);
   expect(Array.from(root.querySelectorAll('button.pri'))).toEqual([button('Send to judge')]);
