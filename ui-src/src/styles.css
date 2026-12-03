@@ -8,7 +8,7 @@
 }
 @media (prefers-color-scheme:dark) {
   :root { --kit-paper:#0B0D18; --kit-surface:#151829; --kit-surface-2:#1E2236;
-    --kit-ink:#ECEEF8; --kit-muted:#A9AFC7; --kit-control-border:#6F7698;
+    --kit-ink:#ECEEF8; --kit-muted:#A9AFC7; --kit-border:#2A2F47; --kit-control-border:#6F7698;
     --kit-accent:#8E9CFF; --kit-accent-ink:#0B0D18; --kit-sheen:rgb(255 255 255 / .07);
     color-scheme:dark; }
 }
