@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
 const rule = (selector: string) => {
@@ -8,7 +8,7 @@ const rule = (selector: string) => {
   return css.slice(start + selector.length + 1, css.indexOf('}', start));
 };
 const token = (block: string, name: string) => {
-  const value = block.match(new RegExp(`${name}:\s*(#[0-9A-Fa-f]{6})`))?.[1];
+  const value = block.match(new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6})`))?.[1];
   expect(value, `missing ${name}`).toBeDefined();
   return value!;
 };
@@ -34,11 +34,23 @@ it('s307_2_ac2_uses_drift_label_button_styles_and_contrast_in_both_schemes', () 
     const paper = token(scheme, '--kit-paper');
     const surface = token(scheme, '--kit-surface');
     const muted = token(scheme, '--kit-muted');
+    const ink = token(scheme, '--kit-ink');
     const accent = token(scheme, '--kit-accent');
     const accentInk = token(scheme, '--kit-accent-ink');
+    expect(contrast(ink, surface)).toBeGreaterThanOrEqual(4.5); // F-LOOK-1: default button text
     expect(contrast(muted, paper)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(accentInk, accent)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(accent, surface)).toBeGreaterThanOrEqual(4.5);
   }
   expect(token(dark, '--kit-border')).toBe('#2A2F47');
+});
+
+it('s326_2_ac1_parses_a_token_with_space_after_colon', () => {
+  expect(token('--kit-surface: #FFFFFF;', '--kit-surface')).toBe('#FFFFFF');
+});
+
+it('s326_3_ac1_bundles_the_eyebrow_mono_face', () => {
+  expect(css).toContain("font-family: 'Space Mono'; src: url('./fonts/SpaceMono-Regular.ttf')");
+  expect(existsSync(new URL('./fonts/SpaceMono-Regular.ttf', import.meta.url))).toBe(true);
+  expect(rule('.eyebrow')).toContain('font:400');
 });
