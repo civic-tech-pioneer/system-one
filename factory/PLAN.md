@@ -6,6 +6,13 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
+### S338 system-one upkeep: F-KEY-1 pinned, a verdict shown as advice in the asking mod's own voice (upkeep lane)
+Sketched 2026-12-04 07:20 UTC by Deputy Scissors. Upkeep slice (exempt from the size rule): the trace's two open ids. Builder Claude (rule 3: S335 and S337 are Codex), reviewer Codex. Issues: #25 (core), #26 (requirement).
+1. #25: a test names F-KEY-1 beside the assertion that checks it: the key and origin are entered on the manager page, can be replaced and removed, are never shown again and never reach a mod. If part has no behaviour behind it, the PR body lists it and says `Refs #25`; else `Fixes #25`.
+2. #26: a consumer of the judge interface (the fixture consumer the contract tests use, or the scripted fake's example) shows a verdict as advice in its own agent voice, and the interface offers no path where a verdict approves anything; a test names F-JDG-4. The interface's docs say so for makers. F-JDG-4. Fixes #26.
+- Touches: tests, the consumer fixture, docs; ui-src/ only if the manager page needs a test hook. Interfaces: none change (the WIT stays as on main).
+- Security boundary (design/TECHNICAL.md 4, the key): F-KEY-1 touches it; the adversary runs if the diff reaches the key's files.
+
 ## Done
 
 ## Deputy decisions
