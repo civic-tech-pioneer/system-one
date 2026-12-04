@@ -20,6 +20,7 @@ it('ac2_sends_typed_basis_and_shows_retained_verdict', async () => {
   button('Send to judge').click();
   await vi.waitFor(() => expect(calls).toHaveLength(1));
   const request = (calls[0].args as { request: { basis: { id: string; bearing: string }[] } }).request;
+  // F-TRY-1: the page sends a typed Jev judgment request.
   expect(request.basis[0]).toMatchObject({ id: 'schedule', bearing: 'for' });
   button('Poll result').click();
   await vi.waitFor(() => expect(root.textContent).toContain('Basis: schedule'));
@@ -153,6 +154,7 @@ it('ac2_lists_recent_requests_by_mod_without_content', async () => {
     { caller: 'page', recent: 1, open: 0, 'last-at': 1764633500000 }], 'last-problem': null }));
   await vi.waitFor(() => expect(root.textContent).toContain('local/deliberation'));
   const rows = Array.from(root.querySelectorAll('tbody tr')).map(tr => Array.from(tr.querySelectorAll('td')).slice(0, 3).map(td => td.textContent));
+  // F-SEE-1: recent requests are grouped by caller without content.
   expect(rows).toEqual([['local/deliberation', '3', '1'], ['This page', '1', '0']]);
 });
 
@@ -160,6 +162,7 @@ it('ac2_says_where_the_key_goes_and_who_may_ask_and_names_jev', async () => {
   const { root } = mount(async () => ({ ok: null }), () => ({ callers: [], 'last-problem': 'no-account' }));
   await vi.waitFor(() => expect(root.textContent).toContain('No judge key yet'));
   expect(root.textContent).toContain('under Judge key');
+  // F-SEE-1: the page points to the manager's granted-mod list.
   expect(root.textContent).toContain('Used by');
   expect(root.textContent).toContain('Jev');
   expect(root.textContent).toContain('No requests yet.');
