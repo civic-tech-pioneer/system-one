@@ -200,12 +200,13 @@ def contract_file(name):
     script = plays(name)
     preview = serve(script)
     try:
-        # F-JDG-2: contract steps 1-2 repeat the same start id; poll returns one result.
         for i, step in enumerate(steps, 1):
             run_step(preview, f'fake/tests/{name}.json step {i}', step)
     finally:
         stop()
     n = receipts_checked(preview, script)
+    if name == 'contract' and n != 1:  # F-JDG-2: same id r1 started twice, judged once
+        raise AssertionError(f'F-JDG-2: same id r1 started twice, judge got {n} requests, expected 1')
     print(f'preview judge: fake/tests/{name}.json passed on the real mod ({len(steps)} steps); '
           f"the judge got the host's key on each of its {n} requests")
 
