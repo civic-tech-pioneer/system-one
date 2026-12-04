@@ -229,6 +229,55 @@ export!(Mod);
 mod tests {
     use super::*;
 
+    /// The `import` lines of the mod's world, in order.
+    fn world_imports() -> Vec<&'static str> {
+        include_str!("../../wit/world.wit")
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix("import "))
+            .map(|l| l.trim_end_matches(';'))
+            .collect()
+    }
+
+    #[test]
+    fn f_key_1_the_mod_imports_nothing_that_reads_the_key() {
+        // (`judge = true` in mod.toml, the app's Judge key section: tests/preview_judge.py.)
+        // F-KEY-1: the key never reaches the mod: it imports no interface that can read an account;
+        // `https-stream.start` only names one, and the host adds the key (TECHNICAL 4, "The key").
+        assert_eq!(
+            world_imports(),
+            [
+                "watane:host/state@0.1.0",
+                "watane:host/caller@0.1.0",
+                "watane:host/timers@0.1.0",
+                "watane:host/streams@0.1.0",
+                "watane:host/https-stream@0.1.0",
+            ]
+        );
+    }
+
+    #[test]
+    fn f_jdg_4_the_judge_interface_offers_no_path_where_a_verdict_approves_anything() {
+        let wit = include_str!("../../wit/judge.wit");
+        let funcs: Vec<&str> = wit
+            .lines()
+            .map(str::trim)
+            .filter(|l| l.contains(": func("))
+            .collect();
+        let names: Vec<&str> = funcs.iter().map(|l| l.split(':').next().unwrap()).collect();
+        // F-JDG-4: a verdict is only read (`poll`); no function takes one back to act on it.
+        assert_eq!(names, ["start", "poll", "cancel"]);
+        assert!(
+            funcs
+                .iter()
+                .all(|f| !f.split("->").next().unwrap().contains("verdict")),
+            "{funcs:?}"
+        );
+        // F-JDG-4: the provider imports nothing that grants, installs or consents (no `manage`).
+        assert!(world_imports().iter().all(|i| !i.contains("manage")));
+        // F-JDG-4: the interface's docs tell makers a verdict is advice.
+        assert!(wit.contains("/// A verdict is advice"));
+    }
+
     #[test]
     fn ac1_only_the_page_reads_activity() {
         let data = json!({"rows": [], "starts": []});
