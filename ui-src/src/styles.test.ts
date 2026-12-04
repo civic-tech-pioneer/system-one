@@ -8,7 +8,7 @@ const rule = (selector: string) => {
   return css.slice(start + selector.length + 1, css.indexOf('}', start));
 };
 const token = (block: string, name: string) => {
-  const value = block.match(new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6})`))?.[1];
+  const value = block.match(new RegExp(`(?:^|[\\s;{])${name}:\\s*(#[0-9A-Fa-f]{6})`))?.[1];
   expect(value, `missing ${name}`).toBeDefined();
   return value!;
 };
@@ -47,10 +47,12 @@ it('s307_2_ac2_uses_drift_label_button_styles_and_contrast_in_both_schemes', () 
 
 it('s326_2_ac1_parses_a_token_with_space_after_colon', () => {
   expect(token('--kit-surface: #FFFFFF;', '--kit-surface')).toBe('#FFFFFF');
+  expect(token('--kit-accent-ink:#000000; --kit-ink: #FFFFFF;', '--kit-ink')).toBe('#FFFFFF');
 });
 
 it('s326_3_ac1_bundles_the_eyebrow_mono_face', () => {
-  expect(css).toContain("font-family: 'Space Mono'; src: url('./fonts/SpaceMono-Regular.ttf')");
+  expect(css).toMatch(/font-family:\s*'Space Mono';\s*src:\s*url\('\.\/fonts\/SpaceMono-Regular\.ttf'\)/);
+  expect(rule(':root ')).toContain("--kit-font-mono:'Space Mono',");
   expect(existsSync(new URL('./fonts/SpaceMono-Regular.ttf', import.meta.url))).toBe(true);
   expect(rule('.eyebrow')).toContain('font:400');
 });
