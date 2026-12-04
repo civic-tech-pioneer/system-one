@@ -61,17 +61,16 @@ def consumer(provider):
 ADVICE_END = ' That is advice; I approve nothing on it.'
 FAKE_ADVICE = ('My judge thinks "The library is open" holds (0.75), because: Schedule says open.'
                + ADVICE_END)
+REAL_ADVICE = ('My judge thinks "The library is open" holds (0.75), because: '
+               'The schedule says open.' + ADVICE_END)
 
 
 def is_advice(text, exact):
     """The consumer's result is its own advice, never a decision (F-JDG-4)."""
-    if exact is not None:
-        return text == exact
-    return isinstance(text, str) and text.startswith('My judge thinks "The library is open" holds (') \
-        and text.endswith(ADVICE_END)
+    return text == exact
 
 
-def journey(folder, script, with_page, advice=None):
+def journey(folder, script, with_page, advice):
     args = ['watane-dev', 'serve', '--json', '--dir', folder]
     if script is not None:
         path = os.path.join(tempfile.mkdtemp(), 'script.json')
@@ -120,7 +119,8 @@ def main():
     print('live consumer (fake): timer read, the verdict shown as advice, and host grant refusal '
           'passed')
     try:
-        journey(consumer(ROOT), preview_judge.plays('contract'), with_page=True)
+        journey(consumer(ROOT), preview_judge.plays('contract'), with_page=True,
+                advice=REAL_ADVICE)
     except preview_judge.NoScriptedJudge as e:
         if os.environ.get('REQUIRE_SCRIPTED_JUDGE') == '1':
             raise
