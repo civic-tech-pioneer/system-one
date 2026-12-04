@@ -81,6 +81,7 @@ def journey(folder, script, with_page):
                 'text': 'Inspection found damage', 'bearing': 'against',
                 'answered-by-asker': False}], 'context': None}})
             assert own['value'] == {'ok': 'live-1'}, own
+        # F-JDG-1: a granted consumer starts a request and reads its result later.
         assert value(call(preview, 'start', {'id': 'live-1'})) is True
         for _ in range(200):
             if value(call(preview, 'read-result')) == 'Stance::Supports':
@@ -91,6 +92,7 @@ def journey(folder, script, with_page):
                                  + repr(call(preview, 'read-result')))
         assert value(call(preview, 'withdraw')) is True
         denied = call(preview, 'start', {'id': 'live-denied'})
+        # F-GRANT-1 / F-JDG-3: the host's withdrawn-grant refusal reaches the caller.
         assert denied['result'].get('isError'), denied
         assert 'not_granted' in str(denied) or 'not granted' in str(denied), denied
     finally:
@@ -99,6 +101,7 @@ def journey(folder, script, with_page):
 
 
 def main():
+    # F-MAKE-1: the same consumer fixture runs against the scripted provider.
     journey(consumer(os.path.join(ROOT, 'fake')), None, with_page=False)
     print('live consumer (fake): timer read and host grant refusal passed')
     try:

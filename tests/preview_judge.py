@@ -200,6 +200,7 @@ def contract_file(name):
     script = plays(name)
     preview = serve(script)
     try:
+        # F-JDG-2: contract steps 1-2 repeat the same start id; poll returns one result.
         for i, step in enumerate(steps, 1):
             run_step(preview, f'fake/tests/{name}.json step {i}', step)
     finally:
