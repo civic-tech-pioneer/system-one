@@ -59,10 +59,8 @@ def consumer(provider):
 
 
 ADVICE_END = ' That is advice; I approve nothing on it.'
-FAKE_ADVICE = ('My judge thinks "The library is open" holds (0.75), because: Schedule says open.'
-               + ADVICE_END)
-REAL_ADVICE = ('My judge thinks "The library is open" holds (0.75), because: '
-               'The schedule says open.' + ADVICE_END)
+ADVICE = ('My judge thinks "The library is open" holds (0.75), because: Schedule says open.'
+          + ADVICE_END)
 
 
 def is_advice(text, exact):
@@ -115,12 +113,11 @@ def journey(folder, script, with_page, advice):
 
 def main():
     # F-MAKE-1: the same consumer fixture runs against the scripted provider.
-    journey(consumer(os.path.join(ROOT, 'fake')), None, with_page=False, advice=FAKE_ADVICE)
+    journey(consumer(os.path.join(ROOT, 'fake')), None, with_page=False, advice=ADVICE)
     print('live consumer (fake): timer read, the verdict shown as advice, and host grant refusal '
           'passed')
     try:
-        journey(consumer(ROOT), preview_judge.plays('contract'), with_page=True,
-                advice=REAL_ADVICE)
+        journey(consumer(ROOT), preview_judge.plays('contract'), with_page=True, advice=ADVICE)
     except preview_judge.NoScriptedJudge as e:
         if os.environ.get('REQUIRE_SCRIPTED_JUDGE') == '1':
             raise
