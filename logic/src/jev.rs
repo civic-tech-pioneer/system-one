@@ -118,7 +118,9 @@ mod tests {
         let r: Value = serde_json::from_str(&request("https://judge.test", &fields())).unwrap();
         assert_eq!(r["url"], "https://judge.test/v1/systemone");
         assert_eq!(r["method"], "POST");
+        // F-KEY-1: the mod names the host's account; the host adds the key (TECHNICAL 2).
         assert_eq!(r["account"], "judge");
+        // F-KEY-1: no authorization of its own: the key never reaches the mod.
         assert_eq!(r["headers"], json!({"content-type": "application/json"}));
         assert_eq!(r.as_object().unwrap().len(), 5);
         let b: Value = serde_json::from_str(r["body"].as_str().unwrap()).unwrap();
