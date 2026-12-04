@@ -9,7 +9,8 @@ whose scripted judge answers with the Jev plays of `tests/preview/`. Steps compa
 Each preview with plays runs `scripted-responses` with `--log` (a wrapper that
 WATANE_SCRIPTED_RESPONSES names, dev 18.4), and the judge's own receipts must show that every request
 reached it as `POST /v1/systemone` with exactly one `authorization`, the host's fixture key
-(the plays' `judge_key`): the mod adds none of its own (TECHNICAL 4, "The key").
+(the plays' `judge_key`): the mod adds none of its own (TECHNICAL 4, "The key"). No reply of the
+mod to any call (`judge.*`, `activity.read`) holds that key or the judge's origin (F-KEY-1).
 
 A scripted judge needs a development build of `watane` (host 19.9). With a release build the
 preview has none: this script then says so and stops, unless REQUIRE_SCRIPTED_JUDGE=1, which the
@@ -68,11 +69,23 @@ def check_receipts(receipts, key):
         raise AssertionError('the scripted judge received no request')
     for name, r in receipts:
         auth = [v for k, v in r['headers'] if k.lower() == 'authorization']
+        # F-KEY-1: the host adds the participant's key; the mod never holds or adds one.
         if auth != ['Bearer ' + key]:
             raise AssertionError(f'judge request {name}: authorization {auth}, expected the '
                                  f"host's fixture key once")
         if (r['method'], r['path']) != ('POST', '/v1/systemone'):
             raise AssertionError(f"judge request {name}: {r['method']} {r['path']}")
+
+
+def check_replies(replies, key, origin):
+    """No reply of the mod holds the key or the entered origin: neither reaches a caller."""
+    if not replies:
+        raise AssertionError('the mod gave no reply to check')
+    for reply in replies:
+        # F-KEY-1: the key and the origin are never shown again, to a mod or the page.
+        for secret, what in ((key, 'key'), (origin, 'origin')):
+            if secret and secret in reply:
+                raise AssertionError(f"a reply of the mod holds the judge's {what}: {reply[:500]}")
 
 
 def read_receipts(log):
@@ -89,6 +102,7 @@ def read_receipts(log):
 def receipts_checked(preview, script):
     receipts = read_receipts(preview['receipts'])
     check_receipts(receipts, script['judge_key'])
+    check_replies(preview['replies'], script['judge_key'], preview['judge_origin'])
     return len(receipts)
 
 
@@ -110,6 +124,13 @@ def self_test():
         except AssertionError:
             continue
         raise AssertionError(f'check_receipts accepted {receipts}')
+    check_replies(['{"ok": "r1"}'], 'k-secret', 'http://judge.test:1')
+    for replies in ([], ['{"ok": "k-secret"}'], ['{"err": "http://judge.test:1 refused"}']):
+        try:
+            check_replies(replies, 'k-secret', 'http://judge.test:1')
+        except AssertionError:
+            continue
+        raise AssertionError(f'check_replies accepted {replies}')
 
 
 def serve(script):
@@ -134,6 +155,7 @@ def serve(script):
         raise AssertionError('serve failed: ' + json.dumps(result['errors'])[:2000])
     preview = result['result']
     preview['receipts'] = log
+    preview['replies'] = []
     if script is not None and script.get('plays') and not preview.get('judge_origin'):
         stop()
         raise NoScriptedJudge(json.dumps(result.get('warnings')))
@@ -153,7 +175,9 @@ def call(preview, name, args):
                                  json.dumps({'fn': name, 'args': args}).encode(),
                                  headers={'Host': host, 'Origin': origin,
                                           'Content-Type': 'application/json'})
-    reply = json.load(urllib.request.urlopen(req))
+    raw_reply = urllib.request.urlopen(req).read().decode()
+    preview['replies'].append(raw_reply)
+    reply = json.loads(raw_reply)
     if 'value' not in reply:
         raise AssertionError(f'{name} failed: {reply}')
     return reply['value']
@@ -255,8 +279,30 @@ def failures():
     print('preview judge: no account is judge-unavailable')
 
 
+def declares_judge(folder):
+    """Whether `watane-dev check` reads `judge = true` in the mod of `folder` (pkg 4.2)."""
+    out = subprocess.run(['watane-dev', 'check', '--json', '--dir', folder], text=True,
+                         capture_output=True)
+    result = json.loads(out.stdout.splitlines()[-1])
+    if not result['ok']:
+        raise AssertionError('check failed: ' + json.dumps(result['errors'])[:2000])
+    return result['result']['judge'] is True
+
+
+def manifests():
+    # F-KEY-1: the real mod declares the judge key, so the app shows its Judge key section where
+    # the participant enters, replaces and removes the key and origin (TECHNICAL 2, app 19.4).
+    if not declares_judge(ROOT):
+        raise AssertionError('F-KEY-1: the real mod must declare judge = true')
+    # F-KEY-1 / F-MAKE-1: the scripted fake asks for no key at all.
+    if declares_judge(os.path.join(ROOT, 'fake')):
+        raise AssertionError('the scripted fake must not declare judge = true')
+    print('preview judge: the real mod declares the judge key; the fake does not')
+
+
 def main():
     self_test()
+    manifests()
     try:
         for name in CONTRACT:
             contract_file(name)
