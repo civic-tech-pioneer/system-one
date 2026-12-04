@@ -58,7 +58,20 @@ def consumer(provider):
     return folder
 
 
-def journey(folder, script, with_page):
+ADVICE_END = ' That is advice; I approve nothing on it.'
+FAKE_ADVICE = ('My judge thinks "The library is open" holds (0.75), because: Schedule says open.'
+               + ADVICE_END)
+
+
+def is_advice(text, exact):
+    """The consumer's result is its own advice, never a decision (F-JDG-4)."""
+    if exact is not None:
+        return text == exact
+    return isinstance(text, str) and text.startswith('My judge thinks "The library is open" holds (') \
+        and text.endswith(ADVICE_END)
+
+
+def journey(folder, script, with_page, advice=None):
     args = ['watane-dev', 'serve', '--json', '--dir', folder]
     if script is not None:
         path = os.path.join(tempfile.mkdtemp(), 'script.json')
@@ -84,7 +97,8 @@ def journey(folder, script, with_page):
         # F-JDG-1: a granted consumer starts a request and reads its result later.
         assert value(call(preview, 'start', {'id': 'live-1'})) is True
         for _ in range(200):
-            if value(call(preview, 'read-result')) == 'Stance::Supports':
+            # F-JDG-4: the consumer shows the verdict as advice in its own agent voice.
+            if is_advice(value(call(preview, 'read-result')), advice):
                 break
             time.sleep(0.05)
         else:
@@ -102,8 +116,9 @@ def journey(folder, script, with_page):
 
 def main():
     # F-MAKE-1: the same consumer fixture runs against the scripted provider.
-    journey(consumer(os.path.join(ROOT, 'fake')), None, with_page=False)
-    print('live consumer (fake): timer read and host grant refusal passed')
+    journey(consumer(os.path.join(ROOT, 'fake')), None, with_page=False, advice=FAKE_ADVICE)
+    print('live consumer (fake): timer read, the verdict shown as advice, and host grant refusal '
+          'passed')
     try:
         journey(consumer(ROOT), preview_judge.plays('contract'), with_page=True)
     except preview_judge.NoScriptedJudge as e:

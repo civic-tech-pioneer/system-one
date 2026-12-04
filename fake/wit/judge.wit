@@ -1,6 +1,8 @@
 package mods:system-one@0.1.0;
 
 /// C8: a judgment of a claim using only the supplied basis.
+/// A verdict is advice: show it in your own agent voice, as what your judge thinks, and never
+/// use it to approve anything: not a grant, an install or a consent (F-JDG-4).
 interface judge {
   enum bearing { %for, against, context }
   record basis-item { id: string, text: string, bearing: bearing, answered-by-asker: bool }

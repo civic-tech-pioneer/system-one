@@ -90,7 +90,10 @@ The basis is a typed list with stable ids, bearing and asker attribution.
 The score means likelihood given only that basis; it is finite in [0, 1],
 absent only with `unsettled`, and 0.5 when the basis does not settle the claim.
 Every reason cites ids from this request's basis. A verdict is content, never
-authority for a grant, install or consent.
+authority for a grant, install or consent (F-JDG-4): the asking mod shows it as advice in its own
+agent voice, as the fixture consumer `tests/fixtures/consumer` does ("My judge thinks ... That is
+advice; I approve nothing on it."). No function of `judge` takes a verdict back, the provider
+imports no `manage`, and the WIT's doc comment says so for makers.
 
 The S246 scripted provider starts pending and becomes ready on its first poll;
 the next poll returns its verdict. It uses claim text to select the scripted
