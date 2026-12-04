@@ -7,10 +7,6 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 ## Sketched
 
 
-### S354 system-one upkeep: the live consumer checks the whole advice sentence (#29) (upkeep lane)
-Sketched 2026-12-04 13:20 UTC by Deputy Rock. Builder Codex (rule 3: S353 Claude), reviewer Claude. Upkeep lane; exempt from the size rule.
-1. #29: `tests/live_consumer.py` asserts the complete expected advice sentence of the real-mod journey, so a missing or wrong score or cited reason fails (a mutant shows it red first). Fixes #29.
-- Touches: `tests/live_consumer.py` only. No behaviour or interface change. No page change: no deputy compare.
 
 ## Done
 

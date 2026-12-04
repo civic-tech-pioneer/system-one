@@ -79,3 +79,10 @@ Sketched 2026-12-04 07:20 UTC by Deputy Scissors. Upkeep slice (exempt from the 
 - Security boundary (design/TECHNICAL.md 4, the key): F-KEY-1 touches it; the adversary runs if the diff reaches the key's files.
 
 Done 2026-12-04 (PR #28, 1cc02dcc): a maker reads in the judge WIT and sees in the fixture consumer that a verdict is advice shown in the asking mod's own voice; this mod's part of F-KEY-1 is pinned, the rest is watane APP-F-86 (#25 closed as placed there). Builder Claude, reviewer Codex; 1 round (0/1). Polish #29. ~1 h in flight.
+
+### S354 system-one upkeep: the live consumer checks the whole advice sentence (#29) (upkeep lane)
+Sketched 2026-12-04 13:20 UTC by Deputy Rock. Builder Codex (rule 3: S353 Claude), reviewer Claude. Upkeep lane; exempt from the size rule.
+1. #29: `tests/live_consumer.py` asserts the complete expected advice sentence of the real-mod journey, so a missing or wrong score or cited reason fails (a mutant shows it red first). Fixes #29.
+- Touches: `tests/live_consumer.py` only. No behaviour or interface change. No page change: no deputy compare.
+
+Done 2026-12-04 (PR #31, 2ed610ed): the live consumer asserts the whole advice sentence, so a wrong score or reason fails (mutant shown red). Builder Codex, reviewer Claude; 1 round (1/2, the CI constant fix checked by the deputy, no r2). Fixes #29. About 30 min in flight.
