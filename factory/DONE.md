@@ -60,3 +60,13 @@ Outcomes (user-sim, on the real programs):
 Touches: the playground page (`ui/`, `ui-src/` if present), `design/TECHNICAL.md` 1 (only if #6 is recorded instead of fixed), `factory/tasks/`. Interfaces: none (C8 unchanged; `cancel` is already in it).
 Constraints: no edits outside system-one; C8 and the host account path unchanged. `deputy compares`: the playground in light and dark at 1280 and 375 px against Drift (screenshots on the PR).
 Merged 2026-12-03 PR #17 (7b407364). The playground now says truthfully that a closed or reloaded page leaves its request open until it expires 24 h after sending, and its actions and eyebrow follow Drift in light and dark. Builder codex, reviewer claude; r1 0/5 approve, deputy compare sent back D1.1 (dark border) and D1.2 (note wording), r2 0/1 approve. A1.1 reload lockout accepted (TECHNICAL 1, not protected). Polish -> #18, #19. ~1.0 h in flight.
+
+### S326 system-one upkeep: requirement pins, a style test that reads tokens right, one mono font everywhere (upkeep lane)
+Sketched 2026-12-04 02:35 UTC by Deputy Scissors. Upkeep slice (exempt from the size rule). Builder Codex (rule 3), reviewer Claude. Issues: #21 (core), #19, #18.
+1. #21: a test names each id of design/FUNCTIONAL that it checks, beside the assertion that checks it; each id with no behaviour behind it is listed in the PR body, not built. Fixes #21.
+2. #19: `ui-src/src/styles.test.ts` finds a token written with a space after the colon, and checks the default buttons' text contrast (`--kit-ink` on `--kit-surface`) to WCAG AA. Fixes #19.
+3. #18: the eyebrow renders in the same monospace font on every platform: either the named font ships with the page, or the token names only fonts that exist. Fixes #18.
+- Touches: tests, ui-src/ (styles, tests), ui/ (rebuilt). Interfaces: none change. If a token lives in the copied attitudes kit, change the page's own styles, never the kit copy (kit-sync stays green).
+- Security boundary (design/TECHNICAL.md 4): untouched; the adversary is not needed unless the diff reaches it.
+
+Done 2026-12-04 (PR #24, 783f20c7): requirement pins sit beside the assertions that prove them (trace: 8 built, F-KEY-1 claimed, F-JDG-4 untraced, both listed in the PR), the style test reads tokens with spaces and checks button contrast, and the eyebrow renders in the bundled Space Mono everywhere. Builder Codex, reviewer Claude, 2 rounds (1/6, 0/2). About 45 min in flight.
