@@ -57,7 +57,6 @@ of the collection: slick, modern and minimal, built from the shared UI kit of `.
 - Never a boundary: a judgment is content. It never approves a grant, an install or a consent.
 - Never a key in a mod: the host keeps it.
 - Never a host change: it runs on the host's accounts, grants and timers as they are.
-- Never waiting inside a call: a request returns at once, and its result is read later.
 - Never one vendor's protocol as the interface: a model's own request format stays inside.
 - Never a statement in a person's name.
 
