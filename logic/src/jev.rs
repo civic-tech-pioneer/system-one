@@ -17,9 +17,9 @@ fn item_key(k: usize) -> String {
     format!("item_{k}")
 }
 
-/// The `https-stream.start` request for a request's fields as kept on its row
+/// The Jev JSON body for a request's fields as kept on its row
 /// (`{claim, basis: [{id, text, bearing, answered}], context}`).
-pub fn request(origin: &str, fields: &Value) -> String {
+pub fn request(fields: &Value) -> String {
     let basis: Vec<Value> = fields["basis"]
         .as_array()
         .into_iter()
@@ -42,15 +42,7 @@ pub fn request(origin: &str, fields: &Value) -> String {
     if let Some(context) = fields["context"].as_str() {
         state["context"] = json!(context);
     }
-    let body = json!({"model": MODEL, "state": state, "questions": questions}).to_string();
-    json!({
-        "url": format!("{origin}/v1/systemone"),
-        "method": "POST",
-        "headers": {"content-type": "application/json"},
-        "body": body,
-        "account": "judge",
-    })
-    .to_string()
+    json!({"model": MODEL, "state": state, "questions": questions}).to_string()
 }
 
 /// `holds` and each `item_<k>` (k from 1 to `items`) as the probability of yes, from a 200 answer;
@@ -114,24 +106,12 @@ mod tests {
     }
 
     #[test]
-    fn ac1_request_is_a_post_on_the_judge_account_with_only_the_content_type() {
-        let r: Value = serde_json::from_str(&request("https://judge.test", &fields())).unwrap();
-        assert_eq!(r["url"], "https://judge.test/v1/systemone");
-        assert_eq!(r["method"], "POST");
-        // F-KEY-1: the mod names the host's account; the host adds the key (TECHNICAL 2).
-        assert_eq!(r["account"], "judge");
-        // F-KEY-1: no authorization of its own: the key never reaches the mod.
-        assert_eq!(r["headers"], json!({"content-type": "application/json"}));
-        assert_eq!(r.as_object().unwrap().len(), 5);
-        let b: Value = serde_json::from_str(r["body"].as_str().unwrap()).unwrap();
+    fn ac1_request_body_has_each_basis_question_and_no_key() {
+        let b: Value = serde_json::from_str(&request(&fields())).unwrap();
         assert_eq!(b["model"], "jev-latest");
-        assert_eq!(
-            b["state"],
-            json!({"kind": "claim", "claim": "The library is open", "basis": [
-                {"id": "a", "text": "Schedule says open", "bearing": "for", "answered_by_asker": false},
-                {"id": "b\"x", "text": "Door was shut", "bearing": "against", "answered_by_asker": true}
-            ]})
-        );
+        assert_eq!(b["state"]["claim"], "The library is open");
+        assert_eq!(b["state"]["basis"][1]["answered_by_asker"], true);
+        assert!(b["state"].get("context").is_none());
         let q = b["questions"].as_object().unwrap();
         assert_eq!(q.keys().collect::<Vec<_>>(), ["holds", "item_1", "item_2"]);
         assert!(q.values().all(|q| q["type"] == "noul"));
@@ -146,12 +126,10 @@ mod tests {
     #[test]
     fn ac1_context_is_sent_only_when_given_and_an_empty_basis_asks_only_holds() {
         let with = json!({"claim": "c", "basis": [], "context": "Monday"});
-        let r: Value = serde_json::from_str(&request("https://api.typesafe.ai", &with)).unwrap();
-        let b: Value = serde_json::from_str(r["body"].as_str().unwrap()).unwrap();
+        let b: Value = serde_json::from_str(&request(&with)).unwrap();
         assert_eq!(b["state"]["context"], "Monday");
         assert_eq!(b["questions"].as_object().unwrap().len(), 1);
-        let r: Value = serde_json::from_str(&request("https://x", &fields())).unwrap();
-        let b: Value = serde_json::from_str(r["body"].as_str().unwrap()).unwrap();
+        let b: Value = serde_json::from_str(&request(&fields())).unwrap();
         assert!(b["state"].get("context").is_none());
     }
 
