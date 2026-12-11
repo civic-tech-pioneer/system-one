@@ -4,30 +4,19 @@ wit_bindgen::generate!({ path: "../wit", world: "system-one", generate_all });
 mod lifecycle;
 
 use crate::lifecycle::Engine;
-use exports::mods::system_one::judge::{
-    Guest, JudgeError, PollState, Reason, Request, Stance, Verdict,
-};
-use exports::watane::host::timer_sink::Guest as TimerGuest;
+use exports::mods::system_one::judge::{Guest, JudgeError, Reason, Request, Stance, Verdict};
 use serde_json::{Value, json};
 
 struct Mod;
-
-/// The script: a request becomes ready on its first poll, with the verdict its claim selects.
 struct Scripted;
 impl Engine for Scripted {
-    fn begin(request: &Request) -> Result<Value, JudgeError> {
+    async fn judge(request: &Request) -> Result<Verdict, JudgeError> {
         match request.claim.as_str() {
             "[[basis-refused]]" => Err(JudgeError::BasisRefused),
             "[[judge-unavailable]]" => Err(JudgeError::JudgeUnavailable),
-            _ => Ok(json!({})),
+            _ => Ok(scripted(&lifecycle::fingerprint(request))),
         }
     }
-    fn on_pending_poll(row: &mut Value) -> bool {
-        row["verdict"] = lifecycle::verdict_json(&scripted(&row["request"]));
-        row["status"] = json!("ready");
-        true
-    }
-    fn end(_row: &Value) {}
 }
 
 fn scripted(r: &Value) -> Verdict {
@@ -61,19 +50,8 @@ fn scripted(r: &Value) -> Verdict {
 }
 
 impl Guest for Mod {
-    fn start(request: Request) -> Result<String, JudgeError> {
-        lifecycle::start::<Scripted>(request)
-    }
-    fn poll(id: String) -> Result<PollState, JudgeError> {
-        lifecycle::poll::<Scripted>(id)
-    }
-    fn cancel(id: String) -> Result<(), JudgeError> {
-        lifecycle::cancel::<Scripted>(id)
-    }
-}
-impl TimerGuest for Mod {
-    fn fired(id: String) {
-        lifecycle::fired::<Scripted>(id)
+    async fn judge(request: Request) -> Result<Verdict, JudgeError> {
+        lifecycle::judge::<Scripted>(request).await
     }
 }
 export!(Mod);

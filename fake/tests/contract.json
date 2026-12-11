@@ -1,7 +1,7 @@
 {
   "steps": [
     {
-      "call": "judge.start",
+      "call": "judge.judge",
       "args": {
         "request": {
           "id": "r1",
@@ -18,11 +18,22 @@
         }
       },
       "returns": {
-        "ok": "r1"
+        "ok": {
+          "stance": "supports",
+          "score": 0.75,
+          "reasons": [
+            {
+              "text": "The schedule says open",
+              "basis-ids": [
+                "source-1"
+              ]
+            }
+          ]
+        }
       }
     },
     {
-      "call": "judge.start",
+      "call": "judge.judge",
       "args": {
         "request": {
           "id": "r1",
@@ -39,68 +50,26 @@
         }
       },
       "returns": {
-        "ok": "r1"
-      }
-    },
-    {
-      "call": "judge.poll",
-      "args": {
-        "id": "r1"
-      },
-      "returns": {
-        "ok": "pending"
-      }
-    },
-    {
-      "call": "judge.poll",
-      "args": {
-        "id": "r1"
-      },
-      "returns": {
         "ok": {
-          "ready": {
-            "stance": "supports",
-            "score": 0.75,
-            "reasons": [
-              {
-                "text": "The schedule says open",
-                "basis-ids": [
-                  "source-1"
-                ]
-              }
-            ]
-          }
+          "stance": "supports",
+          "score": 0.75,
+          "reasons": [
+            {
+              "text": "The schedule says open",
+              "basis-ids": [
+                "source-1"
+              ]
+            }
+          ]
         }
       }
     },
     {
-      "call": "judge.poll",
-      "args": {
-        "id": "r1"
-      },
-      "returns": {
-        "ok": {
-          "ready": {
-            "stance": "supports",
-            "score": 0.75,
-            "reasons": [
-              {
-                "text": "The schedule says open",
-                "basis-ids": [
-                  "source-1"
-                ]
-              }
-            ]
-          }
-        }
-      }
-    },
-    {
-      "call": "judge.start",
+      "call": "judge.judge",
       "args": {
         "request": {
           "id": "r1",
-          "claim": "Different claim",
+          "claim": "Changed claim",
           "basis": [
             {
               "id": "source-1",
@@ -117,81 +86,35 @@
       }
     },
     {
-      "call": "judge.poll",
-      "args": {
-        "id": "absent"
-      },
-      "returns": {
-        "err": "unknown-request-id"
-      }
-    },
-    {
-      "call": "judge.cancel",
-      "args": {
-        "id": "r1"
-      },
-      "returns": {
-        "ok": null
-      }
-    },
-    {
-      "call": "judge.cancel",
-      "args": {
-        "id": "r1"
-      },
-      "returns": {
-        "ok": null
-      }
-    },
-    {
-      "call": "judge.start",
+      "call": "judge.judge",
       "args": {
         "request": {
-          "id": "r1",
-          "claim": "The library is open",
+          "id": "r2",
+          "claim": "The bridge is safe",
           "basis": [
             {
-              "id": "source-1",
-              "text": "The schedule says open",
-              "bearing": "for",
-              "answered-by-asker": false
+              "id": "x",
+              "text": "Bridge damaged",
+              "bearing": "against",
+              "answered-by-asker": true
             }
           ],
           "context": null
         }
       },
       "returns": {
-        "ok": "r1"
-      }
-    },
-    {
-      "call": "judge.start",
-      "args": {
-        "request": {
-          "id": "r1",
-          "claim": "Different claim",
-          "basis": [
+        "ok": {
+          "stance": "opposes",
+          "score": 0.25,
+          "reasons": [
             {
-              "id": "source-1",
-              "text": "The schedule says open",
-              "bearing": "for",
-              "answered-by-asker": false
+              "text": "Bridge damaged",
+              "basis-ids": [
+                "x"
+              ]
             }
-          ],
-          "context": null
+          ]
         }
-      },
-      "returns": {
-        "err": "basis-refused"
-      }
-    },
-    {
-      "call": "judge.poll",
-      "args": {
-        "id": "r1"
-      },
-      "returns": {
-        "err": "unknown-request-id"
       }
     }
   ]
