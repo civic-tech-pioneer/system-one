@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const REGISTRY: &str = "judge-callers-v3";
+pub const LAST_PROBLEM: &str = "last-problem";
 const CALLER_CAP: usize = 4_030_000; // Below the host's 4 MiB value limit; no share is held across the await.
 const ACTIVITY_CAP: usize = 128_000;
 pub const DAY_MS: u64 = 86_400_000;
@@ -371,7 +372,9 @@ fn reserve(
         .map(|r| r["charge"].as_u64().unwrap_or(0) as usize)
         .sum();
     if used.saturating_add(charge) > CALLER_CAP {
-        let _ = state::put("last-problem", b"share-full");
+        if state::put(LAST_PROBLEM, b"share-full").is_ok() {
+            let _ = state::commit();
+        }
         return Err(JudgeError::OverBudget);
     }
     data["rows"].as_array_mut().expect("rows").push(
@@ -482,6 +485,14 @@ mod tests {
         assert_eq!(
             extended_registry(Ok(None), "page"),
             Some(b"[\"page\"]".to_vec())
+        );
+        assert_eq!(
+            extended_registry(Ok(Some(b"[\"page\"]".to_vec())), "page"),
+            None
+        );
+        assert_eq!(
+            extended_registry(Ok(Some(b"[\"page\"]".to_vec())), "agent:a"),
+            Some(b"[\"page\",\"agent:a\"]".to_vec())
         );
     }
     #[test]

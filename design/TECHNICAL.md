@@ -101,3 +101,7 @@ may read it (F-SEE-1).
 - **The page's view.** `activity` is page-only and returns no claim, basis, request key or
   verdict (`logic/src/lib.rs`, `wit/activity.wit`).
   The aggregate is not protected against suppression when its registry is full.
+  R5.1 (accepted): A caller with a full 4 MiB share can replace a `no-account` or
+  other page notice with `share-full` on each new call. The notice does not name
+  the caller; the next fresh failed call records its own cause. A per-caller notice is
+  outside this slice.
