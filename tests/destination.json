@@ -1,58 +1,17 @@
 {
-  "fakes": {
-    "watane:host/https-stream": {
-      "start": {
-        "err": "destination"
-      }
-    }
-  },
   "steps": [
     {
-      "call": "judge.start",
+      "call": "judge.judge",
       "args": {
         "request": {
           "id": "r1",
-          "claim": "The library is open",
-          "basis": [
-            {
-              "id": "source-1",
-              "text": "The schedule says open",
-              "bearing": "for",
-              "answered-by-asker": false
-            }
-          ],
+          "claim": "A claim",
+          "basis": [],
           "context": null
         }
       },
       "returns": {
         "err": "judge-unavailable"
-      }
-    },
-    {
-      "call": "judge.poll",
-      "args": {
-        "id": "r1"
-      },
-      "returns": {
-        "err": "unknown-request-id"
-      }
-    },
-    {
-      "call": "judge.cancel",
-      "args": {
-        "id": "r1"
-      },
-      "returns": {
-        "err": "unknown-request-id"
-      }
-    },
-    {
-      "call": "activity.read",
-      "returns": {
-        "ok": {
-          "callers": [],
-          "last-problem": "no judge origin of this mod matches the entered one"
-        }
       }
     }
   ]

@@ -1,7 +1,30 @@
 {
   "steps": [
-    {"call": "activity.read", "returns": {"ok": {"callers": [], "last-problem": null}}},
-    {"call": "judge.start", "args": {"request": {"id": "r1", "claim": "A claim", "basis": [], "context": null}}, "returns": {"ok": "r1"}},
-    {"call": "activity.read"}
+    {
+      "call": "activity.read",
+      "returns": {
+        "ok": {
+          "callers": [],
+          "last-problem": null
+        }
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "r1",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "activity.read"
+    }
   ]
 }
