@@ -366,11 +366,43 @@ mod tests {
         assert_eq!(data["rows"].as_array().unwrap().len(), 1);
         prune(&mut data, at + RETENTION_MS);
         assert!(data["rows"].as_array().unwrap().is_empty());
+        let mut d = json!({"rows":[{"at":at}]});
+        prune(&mut d, at + RETENTION_MS - 1);
+        assert_eq!(d["rows"].as_array().unwrap().len(), 1);
+        prune(&mut d, at + RETENTION_MS);
+        assert!(d["rows"].as_array().unwrap().is_empty());
     }
     #[test]
     fn f_jdg_5_callers_have_distinct_state_shares() {
         assert_ne!(key("page"), key("agent:one"));
         assert_eq!(key("page").len(), key("agent:one").len());
+    }
+    #[test]
+    fn adv_s355_inflight_states_exceed_shared_instance_memory() {
+        const INSTANCE_MEMORY: usize = 64 << 20;
+        let reasons: Vec<Value> = (0..32)
+            .map(|k| json!({"text":"x".repeat(2000),"basis-ids":[format!("{k:0>128}")]}))
+            .collect();
+        let row = |n: u64| json!({"key":digest(&n.to_le_bytes()),"fingerprint":digest(b"f"),"at":n,"charge":69_000,"result-at":n,"outcome":{"ok":{"stance":"supports","score":1.0,"reasons":reasons}}});
+        let mut data = json!({"rows": []});
+        let mut n = 0;
+        loop {
+            data["rows"].as_array_mut().unwrap().push(row(n));
+            if serde_json::to_vec(&data).unwrap().len() > CALLER_CAP {
+                data["rows"].as_array_mut().unwrap().pop();
+                break;
+            }
+            n += 1;
+        }
+        let stored = serde_json::to_vec(&data).unwrap();
+        assert!(stored.len() <= CALLER_CAP && n < MAX_PER_DAY as u64, "a legal share: {n} rows");
+        let held = decode(Some(stored)).unwrap();
+        let per_call = serde_json::to_vec(&held).unwrap().len();
+        assert!(
+            MAX_OPEN * per_call < INSTANCE_MEMORY,
+            "{MAX_OPEN} in-flight calls hold {} MiB > 64 MiB",
+            MAX_OPEN * per_call >> 20
+        );
     }
     #[test]
     fn ac3_budgets_are_per_caller_and_rolling_day() {
@@ -384,7 +416,7 @@ mod tests {
         assert!(over_budget(&data, now));
         data["rows"] = json!((0..32).map(|_| json!({"at":now-1})).collect::<Vec<_>>());
         assert!(over_budget(&data, now));
-        assert!(over_budget(&data, now + DAY_MS));
+        assert!(!over_budget(&data, now + DAY_MS));
         data["rows"] = json!(
             (0..32)
                 .map(|_| json!({"at":now-1,"outcome":{"ok":{}}}))
