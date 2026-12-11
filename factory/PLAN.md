@@ -5,6 +5,14 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 ## In flight
 
 ## Sketched
+### S453 system-one upkeep: S355 leftovers (#42) (upkeep lane)
+Sketched 2026-12-11 15:15 UTC by Deputy Rock. Upkeep slice, exempt from the size rule. Builder Claude (S355 was Codex), reviewer Codex. Issue: #42.
+1. The page stops saying "No judge key yet" once a call with the key succeeds (P2.6); the user-sim red test `regress_S355_stale_no_account` goes green.
+2. `register` keeps the registry when `state::get` errs (matches `Ok(None)` only) (P3.5); a refused caller with a full share sees on the activity page why it was refused (P3.6).
+3. Rule 1 (`charge_stored_row`) has a test that fails without it, in both copies (P4.1); the reserve test is named for what it checks (P4.2); `state_full.json` steps carry `returns` (P3.3); `activity_of` loses its unused `now` (P3.4); "Last asked" agrees with "Last 24 hours" (r4).
+4. `design/TECHNICAL.md` 4 records R4.1 beside R3.3 and R4.2 beside R2.1. The fake suite time (13.8 s after S355) does not grow, and `limit.json`'s cost is explained or cut. Fixes #42 (or `Refs` with what is left).
+- Touches: `logic/`, `fake/logic/` (byte-identical `lifecycle.rs`), `fake/tests/`, `ui-src/` and `ui/` (rebuilt), `tests/`, `design/TECHNICAL.md` 4. Interfaces: none change (`mods:system-one/judge` stays as S355 merged it).
+- Security boundary (design/TECHNICAL.md 4): items 2 and 4 touch its files; the adversary runs if the diff reaches the budget or key code.
 
 ## Done
 
