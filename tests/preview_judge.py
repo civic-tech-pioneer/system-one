@@ -231,6 +231,50 @@ def request(id_, claim='The library is open'):
          'answered-by-asker': False}]}}
 
 
+def regress_S453_replay_clears_no_account():
+    # F-SEE-1: a stored verdict does not prove a later failure has been resolved.
+    # Preview restarts reset state, so an HTTP failure proves the same last-problem path.
+    ok = {'ok': {'stance': 'supports', 'score': 0.75,
+                 'reasons': [{'text': 'The schedule says open', 'basis-ids': ['source-1']}]}}
+    script = {'judge_key': 'fixture-judge-key', 'plays': [
+        raw({'jev': {'answers': {'holds': {'noul': 0.75}, 'item_1': {'noul': 0.9}}}}),
+        raw({'jev-status': [400, {'detail': 'bad request'}]})]}
+    preview = serve(script)
+    try:
+        run_step(preview, 'kept', {'call': 'judge.judge', 'args': request('kept'), 'returns': ok})
+        run_step(preview, 'failed', {'call': 'judge.judge', 'args': request('failed'),
+                                     'returns': {'err': 'judge-unavailable'}})
+        run_step(preview, 'kept replay', {'call': 'judge.judge', 'args': request('kept'),
+                                          'returns': ok})
+        seen = call(preview, 'activity.read', {})['ok']['last-problem']
+        if seen != 'the judge answered 400':
+            raise AssertionError(f'regress_S453_replay_clears_no_account: {seen!r}')
+    finally:
+        stop()
+
+
+def regress_S453_full_share_notice_reaches_page():
+    # F-SEE-1: a real full-share refusal must persist its cause for activity.read.
+    with open(os.path.join(ROOT, 'fake', 'tests', 'state_full.json')) as f:
+        steps = json.load(f)['steps']
+    answers = {'holds': {'noul': 0.75}}
+    answers.update({f'item_{i}': {'noul': 0.9} for i in range(1, 33)})
+    script = {'judge_key': 'fixture-judge-key',
+              'plays': [raw({'jev': {'answers': answers}}) for _ in steps[:-1]]}
+    preview = serve(script)
+    try:
+        for i, step in enumerate(steps[:-1]):
+            got = call(preview, step['call'], step['args'])
+            if 'ok' not in got:
+                raise AssertionError(f'full share step {i}: {got!r}')
+        run_step(preview, 'full share', steps[-1])
+        seen = call(preview, 'activity.read', {})['ok']['last-problem']
+        if seen != 'share-full':
+            raise AssertionError(f'regress_S453_full_share_notice_reaches_page: {seen!r}')
+    finally:
+        stop()
+
+
 def unavailable(preview, id_, problem):
     run_step(preview, id_, {'call': 'judge.judge', 'args': request(id_),
                             'returns': {'err': 'judge-unavailable'}})
@@ -318,6 +362,8 @@ def main():
               'the CI job preview-judge runs it. ' + str(e))
         return
     failures()
+    regress_S453_replay_clears_no_account()
+    regress_S453_full_share_notice_reaches_page()
 
 
 if __name__ == '__main__':
