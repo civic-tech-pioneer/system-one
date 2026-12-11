@@ -33,12 +33,15 @@ claim, basis or context. A repeat with identical fields returns the recorded out
 a model failure, without calling Jev or charging budget. The reservation commits before an
 account send and secures space for the largest possible outcome. A conflict before send refuses
 without spending; after a response it retries saving the outcome without another send. A
-concurrent repeat while the first call is open returns `judge-unavailable`. A cancelled call
-whose reservation has no outcome also returns `judge-unavailable` on retry because it cannot
-safely spend again. A result stays for 30 days after its outcome, then may be removed; a later
-repeat is judged and charged again. The 256 calls in a rolling 24-hour window count sent
-reservations; 32 open calls per caller count records without an outcome. Unsent attempts release
-their reservations. A full caller share returns `over-budget` before send (F-JDG-5, F-JDG-6).
+concurrent repeat while the first call is open returns `judge-unavailable`. A reservation
+without an outcome stops counting as open 24 hours after its start, but a retry under its key
+still returns `judge-unavailable` without spending. It is removed 30 days after its start.
+A result stays for 30 days after its outcome, then may be removed; a later repeat is judged
+and charged again. The 256 calls in a rolling 24-hour window count sent reservations; 32 open
+calls per caller count outcome-less records from the last 24 hours. Unsent attempts release
+their reservations. Each caller share is capped at 1 MB, is dropped before the Jev await,
+and a full share returns `over-budget` before send. The page aggregates bounded activity
+summaries without copying full outcomes (F-JDG-5, F-JDG-6).
 
 The score is finite in [0, 1], absent only for `unsettled`, and reasons cite only this request's
 basis ids. The scripted fake returns the same defined cases as before, now in one call, and
@@ -88,6 +91,8 @@ may read it (F-SEE-1).
   R1.2: Another caller's steady commits can exhaust 16 outcome-save retries.
   R1.3: Concurrent different keys for one caller can each pass the budget check.
   R1.4: Each `agent:<name>` identity receives its own 256-in-24-hours budget.
+  R2.1: The mod-wide 256 MiB state quota can be filled by many caller identities, including `agent:<name>` identities.
+  R2.2: The unsent/sent split assumes watane 0.2.0 response errors after a send are only `Gone` or `Failed`.
 - **The page's view.** `activity` is page-only and returns no claim, basis, request key or
   verdict (`logic/src/lib.rs`, `wit/activity.wit`).
   The aggregate is not protected against suppression when its registry is full.

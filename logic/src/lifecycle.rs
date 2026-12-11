@@ -10,7 +10,8 @@ use serde_json::{Value, json};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const REGISTRY: &str = "judge-callers-v3";
-const CALLER_CAP: usize = 4_030_000; // Below the host's 4 MiB value limit.
+const CALLER_CAP: usize = 1_000_000; // One caller cannot fill a 64 MiB instance with 32 in-flight calls.
+const ACTIVITY_CAP: usize = 128_000;
 pub const DAY_MS: u64 = 86_400_000;
 pub const RETENTION_MS: u64 = 30 * DAY_MS;
 const MAX_OPEN: usize = 32;
@@ -173,7 +174,8 @@ fn prune(data: &mut Value, now: u64) {
     data["rows"].as_array_mut().expect("rows").retain(|r| {
         r["result-at"]
             .as_u64()
-            .is_none_or(|at| at.saturating_add(RETENTION_MS) > now)
+            .or_else(|| r["at"].as_u64())
+            .is_some_and(|at| at.saturating_add(RETENTION_MS) > now)
     });
 }
 fn over_budget(data: &Value, now: u64) -> bool {
@@ -186,7 +188,16 @@ fn over_budget(data: &Value, now: u64) -> bool {
         })
         .count()
         >= MAX_PER_DAY
-        || rows.iter().filter(|r| r["outcome"].is_null()).count() >= MAX_OPEN
+        || rows
+            .iter()
+            .filter(|r| {
+                r["outcome"].is_null()
+                    && r["at"]
+                        .as_u64()
+                        .is_some_and(|at| at.saturating_add(DAY_MS) > now)
+            })
+            .count()
+            >= MAX_OPEN
 }
 fn reserve_bytes(request: &Request) -> usize {
     // Either Jev or the fake can cite each supplied basis item once. Serialize the
@@ -217,34 +228,68 @@ fn register(who: &str) {
         {
             callers.push(who.to_owned());
             if let Ok(bytes) = serde_json::to_vec(&callers)
-                && bytes.len() < CALLER_CAP
+                && bytes.len() < ACTIVITY_CAP
                 && state::put(REGISTRY, &bytes).is_ok()
             {
                 let _ = state::commit();
             }
         }
     } else if let Ok(bytes) = serde_json::to_vec(&vec![who])
+        && bytes.len() < ACTIVITY_CAP
         && state::put(REGISTRY, &bytes).is_ok()
     {
         let _ = state::commit();
     }
 }
+fn activity_summary(who: &str, data: &Value, now: u64) -> Value {
+    let rows = data["rows"].as_array().expect("rows");
+    let recent = rows
+        .iter()
+        .filter(|r| {
+            r["at"]
+                .as_u64()
+                .is_some_and(|at| at.saturating_add(DAY_MS) > now)
+        })
+        .count();
+    let open = rows
+        .iter()
+        .filter(|r| {
+            r["outcome"].is_null()
+                && r["at"]
+                    .as_u64()
+                    .is_some_and(|at| at.saturating_add(DAY_MS) > now)
+        })
+        .count();
+    let last_at = rows
+        .iter()
+        .filter_map(|r| r["at"].as_u64())
+        .max()
+        .unwrap_or(0);
+    json!({"caller":who,"recent":recent,"open":open,"last-at":last_at})
+}
 #[allow(dead_code)] // The real mod exports activity; the byte-identical fake does not.
 pub fn activity_rows() -> Result<Value, JudgeError> {
     let callers = state::get(REGISTRY)
         .map_err(|_| JudgeError::JudgeUnavailable)?
+        .filter(|b| b.len() < ACTIVITY_CAP)
         .and_then(|b| serde_json::from_slice::<Vec<String>>(&b).ok())
         .unwrap_or_default();
-    let mut rows = Vec::new();
+    let now = now_ms();
+    let mut summaries = Vec::new();
+    let mut size = 16usize;
     for who in callers {
-        if let Ok(data) = load_key(&key(&who)) {
-            for mut row in data["rows"].as_array().into_iter().flatten().cloned() {
-                row["caller"] = json!(who);
-                rows.push(row);
-            }
+        let Ok(data) = load_key(&key(&who)) else {
+            continue;
+        };
+        let summary = activity_summary(&who, &data, now);
+        let bytes = serde_json::to_vec(&summary).expect("activity JSON").len();
+        if size.saturating_add(bytes) > ACTIVITY_CAP {
+            break;
         }
+        size += bytes;
+        summaries.push(summary);
     }
-    Ok(json!({"rows":rows}))
+    Ok(json!({"callers":summaries}))
 }
 pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
     if !valid(&request) {
@@ -290,6 +335,7 @@ pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
     );
     save(&state_key, &data)?; // Reserve worst-case outcome room before any send.
     register(&who);
+    drop(data); // Never retain an entire caller share across the Jev await.
     let attempt = E::judge(&request).await;
     for _ in 0..16 {
         let mut data = load_key(&state_key)?;
@@ -373,6 +419,14 @@ mod tests {
         assert!(d["rows"].as_array().unwrap().is_empty());
     }
     #[test]
+    fn f_see_1_activity_open_uses_the_same_24_hour_window() {
+        let now = 5 * DAY_MS;
+        let data = json!({"rows":[{"at":now-DAY_MS},{"at":now-DAY_MS+1}]});
+        let summary = activity_summary("page", &data, now);
+        assert_eq!(summary["recent"], 1);
+        assert_eq!(summary["open"], 1);
+    }
+    #[test]
     fn f_jdg_5_callers_have_distinct_state_shares() {
         assert_ne!(key("page"), key("agent:one"));
         assert_eq!(key("page").len(), key("agent:one").len());
@@ -395,13 +449,16 @@ mod tests {
             n += 1;
         }
         let stored = serde_json::to_vec(&data).unwrap();
-        assert!(stored.len() <= CALLER_CAP && n < MAX_PER_DAY as u64, "a legal share: {n} rows");
+        assert!(
+            stored.len() <= CALLER_CAP && n < MAX_PER_DAY as u64,
+            "a legal share: {n} rows"
+        );
         let held = decode(Some(stored)).unwrap();
         let per_call = serde_json::to_vec(&held).unwrap().len();
         assert!(
             MAX_OPEN * per_call < INSTANCE_MEMORY,
             "{MAX_OPEN} in-flight calls hold {} MiB > 64 MiB",
-            MAX_OPEN * per_call >> 20
+            (MAX_OPEN * per_call) >> 20
         );
     }
     #[test]

@@ -146,33 +146,20 @@ impl Guest for Mod {
         lifecycle::judge::<Jev>(request).await
     }
 }
-fn activity_of(data: &Value, now: u64) -> Vec<CallerActivity> {
-    let mut callers = Vec::<CallerActivity>::new();
-    for row in data["rows"].as_array().into_iter().flatten() {
-        let (Some(who), Some(at)) = (row["caller"].as_str(), row["at"].as_u64()) else {
-            continue;
-        };
-        let index = match callers.iter().position(|c| c.caller == who) {
-            Some(i) => i,
-            None => {
-                callers.push(CallerActivity {
-                    caller: who.to_owned(),
-                    recent: 0,
-                    open: 0,
-                    last_at: 0,
-                });
-                callers.len() - 1
-            }
-        };
-        let c = &mut callers[index];
-        if at.saturating_add(lifecycle::DAY_MS) > now {
-            c.recent += 1;
-        }
-        if row.get("outcome").is_none() {
-            c.open += 1;
-        }
-        c.last_at = c.last_at.max(at);
-    }
+fn activity_of(data: &Value, _now: u64) -> Vec<CallerActivity> {
+    let mut callers = data["callers"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|row| {
+            Some(CallerActivity {
+                caller: row["caller"].as_str()?.to_owned(),
+                recent: row["recent"].as_u64()?.try_into().ok()?,
+                open: row["open"].as_u64()?.try_into().ok()?,
+                last_at: row["last-at"].as_u64()?,
+            })
+        })
+        .collect::<Vec<_>>();
     callers.sort_by(|a, b| b.last_at.cmp(&a.last_at).then(a.caller.cmp(&b.caller)));
     callers
 }
@@ -194,7 +181,7 @@ impl ActivityGuest for Mod {
     fn read() -> Result<Overview, ActivityError> {
         overview_for(
             &caller::identity().unwrap_or_default(),
-            &lifecycle::activity_rows().unwrap_or_else(|_| json!({"rows":[]})),
+            &lifecycle::activity_rows().unwrap_or_else(|_| json!({"callers":[]})),
             lifecycle::now_ms(),
             state::get(LAST_PROBLEM)
                 .ok()
@@ -224,7 +211,8 @@ mod tests {
     }
     #[test]
     fn ac4_activity_is_page_only_and_contains_no_request() {
-        let data = json!({"rows":[{"caller":"local/deliberation","id":"secret","at":10,"request":{"claim":"secret"},"outcome":{"ok":{}}}]});
+        let data =
+            json!({"callers":[{"caller":"local/deliberation","recent":1,"open":0,"last-at":10}]});
         assert!(overview_for("host", &data, 11, None).is_err());
         let view = overview_for("page", &data, 11, None).unwrap();
         assert_eq!(view.callers[0].recent, 1);

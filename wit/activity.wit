@@ -8,7 +8,7 @@ interface activity {
     caller: string,
     /// Requests it started in the last 24 hours.
     recent: u32,
-    /// Its requests whose outcome is still pending.
+    /// Requests without an outcome that started in the last 24 hours.
     open: u32,
     /// Its last start, in ms since the Unix epoch.
     last-at: u64,
