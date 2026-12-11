@@ -6,7 +6,7 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 ### S453 system-one upkeep: S355 leftovers (#42) (upkeep lane)
-Sketched 2026-12-11 15:15 UTC by Deputy Rock. Upkeep slice, exempt from the size rule. Builder Claude (S355 was Codex), reviewer Codex. Issue: #42.
+Sketched 2026-12-11 15:15 UTC by Deputy Rock. Upkeep slice, exempt from the size rule. Builder Codex, reviewer Claude. Issue: #42.
 1. The page stops saying "No judge key yet" once a call with the key succeeds (P2.6); the user-sim red test `regress_S355_stale_no_account` goes green.
 2. `register` keeps the registry when `state::get` errs (matches `Ok(None)` only) (P3.5); a refused caller with a full share sees on the activity page why it was refused (P3.6).
 3. Rule 1 (`charge_stored_row`) has a test that fails without it, in both copies (P4.1); the reserve test is named for what it checks (P4.2); `state_full.json` steps carry `returns` (P3.3); `activity_of` loses its unused `now` (P3.4); "Last asked" agrees with "Last 24 hours" (r4).
