@@ -99,6 +99,7 @@ may read it (F-SEE-1).
   R3.2: An oversized argument can trap the shared instance before this mod validates it; the host must cap lifted arguments.
   R3.3: Several caller identities with 32 maximal calls each in flight may approach the shared 64 MiB instance limit.
   R4.1: Loading and saving a full 4 MiB caller share can transiently hold about 12–16 MiB per call.
+  R7.1 (accepted): An uncontended fresh sent judge call reads and writes its caller share twice: once to commit the reservation before send, then again to record the outcome before return. The scripted fake measured about 430 ms of share I/O at about 3 MiB. A blind post-await write could erase another call's reservation (watane S434 2.3); removing the repeated share I/O needs a split of outcomes and budget metadata, a storage redesign requiring its own decision.
 - **The page's view.** `activity` is page-only and returns no claim, basis, request key or
   verdict (`logic/src/lib.rs`, `wit/activity.wit`).
   The aggregate is not protected against suppression when its registry is full.
