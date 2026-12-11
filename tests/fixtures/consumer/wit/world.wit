@@ -1,14 +1,12 @@
 package mods:judge-consumer@0.1.0;
 interface probe {
-  start: func(id: string) -> bool;
-  withdraw: func() -> bool;
-  read-result: func() -> string;
+  start: async func(id: string) -> bool;
+  withdraw: async func() -> bool;
+  read-result: async func() -> string;
 }
 world judge-consumer {
   import mods:system-one/judge@0.1.0;
-  import watane:host/state@0.1.0;
-  import watane:host/timers@0.1.0;
-  import watane:host/manage@0.1.0;
-  export watane:host/timer-sink@0.1.0;
+  import watane:host/state@0.2.0;
+  import watane:host/manage@0.2.0;
   export probe;
 }

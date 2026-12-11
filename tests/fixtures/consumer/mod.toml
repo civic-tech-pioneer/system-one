@@ -1,2 +1,2 @@
 name = "Judge consumer"
-summary = "Calls System One from a timer."
+summary = "Awaits one System One judgment."

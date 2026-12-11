@@ -12,7 +12,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -86,21 +85,14 @@ def journey(folder, script, with_page, advice):
         if script is not None and not preview.get('judge_origin'):
             raise preview_judge.NoScriptedJudge(json.dumps(result['warnings']))
         if with_page:
-            own = page(preview, 'judge.start', {'request': {'id': 'live-1',
+            own = page(preview, 'judge.judge', {'request': {'id': 'live-1',
                 'claim': 'The bridge is safe', 'basis': [{'id': 'inspection',
                 'text': 'Inspection found damage', 'bearing': 'against',
                 'answered-by-asker': False}], 'context': None}})
-            assert own['value'] == {'ok': 'live-1'}, own
-        # F-JDG-1: a granted consumer starts a request and reads its result later.
+            assert own['value']['ok']['stance'] == 'opposes', own
+        # F-JDG-1/F-JDG-4: one awaited call gives advice in the consumer's voice.
         assert value(call(preview, 'start', {'id': 'live-1'})) is True
-        for _ in range(200):
-            # F-JDG-4: the consumer shows the verdict as advice in its own agent voice.
-            if is_advice(value(call(preview, 'read-result')), advice):
-                break
-            time.sleep(0.05)
-        else:
-            raise AssertionError('consumer timer did not read the judge verdict: '
-                                 + repr(call(preview, 'read-result')))
+        assert is_advice(value(call(preview, 'read-result')), advice)
         assert value(call(preview, 'withdraw')) is True
         denied = call(preview, 'start', {'id': 'live-denied'})
         # F-GRANT-1 / F-JDG-3: the host's withdrawn-grant refusal reaches the caller.
@@ -114,17 +106,17 @@ def journey(folder, script, with_page, advice):
 def main():
     # F-MAKE-1: the same consumer fixture runs against the scripted provider.
     journey(consumer(os.path.join(ROOT, 'fake')), None, with_page=False, advice=ADVICE)
-    print('live consumer (fake): timer read, the verdict shown as advice, and host grant refusal '
+    print('live consumer (fake): awaited result, the verdict shown as advice, and host grant refusal '
           'passed')
     try:
-        journey(consumer(ROOT), preview_judge.plays('contract'), with_page=True, advice=ADVICE)
+        journey(consumer(ROOT), preview_judge.plays('live'), with_page=True, advice=ADVICE)
     except preview_judge.NoScriptedJudge as e:
         if os.environ.get('REQUIRE_SCRIPTED_JUDGE') == '1':
             raise
         print('live consumer (real mod): NOT RUN here: this watane has no scripted judge; '
               'the CI job preview-judge runs it. ' + str(e))
         return
-    print('live consumer (real mod): page isolation, timer read and host grant refusal passed')
+    print('live consumer (real mod): page isolation, awaited result and host grant refusal passed')
 
 
 if __name__ == '__main__':

@@ -1,25 +1,14 @@
 {
- "judge_key": "fixture-judge-key",
- "plays": [
-  {
-   "slow": {
-    "ms": 1500,
-    "then": {
-     "jev": {
-      "model": "jev-1.14.0",
-      "answers": {
-       "holds": {
-        "type": "noul",
-        "noul": 0.5
-       }
-      },
-      "usage": {
-       "input_tokens": 1,
-       "output_tokens": 1
+  "judge_key": "fixture-judge-key",
+  "plays": [
+    {
+      "jev": {
+        "answers": {
+          "holds": {
+            "noul": 0.5
+          }
+        }
       }
-     }
     }
-   }
-  }
- ]
+  ]
 }

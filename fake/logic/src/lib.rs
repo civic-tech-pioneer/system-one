@@ -5,7 +5,7 @@ mod lifecycle;
 
 use crate::lifecycle::Engine;
 use exports::mods::system_one::judge::{Guest, JudgeError, Reason, Request, Stance, Verdict};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 struct Mod;
 struct Scripted;
@@ -59,6 +59,7 @@ export!(Mod);
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     #[test]
     fn ac1_script_scores_and_citations() {
         let r = json!({"claim":"Any claim","basis":[{"id":"a","text":"Source says yes","bearing":"for","answered":false}]});

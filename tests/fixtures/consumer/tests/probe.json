@@ -1,1 +1,1 @@
-{"fakes":{"mods:system-one/judge":{"start":{"ok":"r"},"poll":{"ok":"pending"}}},"steps":[{"call":"probe.read-result","returns":""}]}
+{"fakes":{"mods:system-one/judge":{"judge":{"ok":{"stance":"supports","score":0.75,"reasons":[{"text":"Schedule says open","basis-ids":["schedule"]}]}}}},"steps":[{"call":"probe.start","args":{"id":"r"},"returns":true},{"call":"probe.read-result","returns":"My judge thinks \"The library is open\" holds (0.75), because: Schedule says open. That is advice; I approve nothing on it."}]}
