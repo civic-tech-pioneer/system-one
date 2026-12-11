@@ -331,6 +331,9 @@ pub fn activity_rows() -> Result<Value, JudgeError> {
     }
     Ok(json!({"callers":summaries}))
 }
+fn should_record_share_full(read: Result<Option<Vec<u8>>, StateError>) -> bool {
+    matches!(read, Ok(None)) || matches!(read, Ok(Some(bytes)) if bytes != b"share-full")
+}
 enum Reservation {
     Replay(Result<Verdict, JudgeError>),
     Fresh,
@@ -372,7 +375,9 @@ fn reserve(
         .map(|r| r["charge"].as_u64().unwrap_or(0) as usize)
         .sum();
     if used.saturating_add(charge) > CALLER_CAP {
-        if state::put(LAST_PROBLEM, b"share-full").is_ok() {
+        if should_record_share_full(state::get(LAST_PROBLEM))
+            && state::put(LAST_PROBLEM, b"share-full").is_ok()
+        {
             let _ = state::commit();
         }
         return Err(JudgeError::OverBudget);
@@ -509,6 +514,13 @@ mod tests {
             row["charge"].as_u64().unwrap() as usize,
             serde_json::to_vec(row).unwrap().len() + 1
         );
+    }
+    #[test]
+    fn f_see_1_s454_ac1_unchanged_share_full_notice_skips_write() {
+        assert!(!should_record_share_full(Ok(Some(b"share-full".to_vec()))));
+        assert!(should_record_share_full(Ok(Some(b"no-account".to_vec()))));
+        assert!(should_record_share_full(Ok(None)));
+        assert!(!should_record_share_full(Err(StateError::Conflict)));
     }
     #[test]
     fn f_jdg_5_callers_have_distinct_state_shares() {

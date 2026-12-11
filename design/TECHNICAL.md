@@ -89,6 +89,7 @@ may read it (F-SEE-1).
   A committed reservation precedes account send; a repeat with the same caller and key does
   not send again (`logic/src/lifecycle.rs`).
   R1.2: Another caller's steady commits can exhaust 16 outcome-save retries.
+  R6.2 (accepted): An outcome-save retry that conflicts can leave a stale page notice for one call; the judged result remains recorded before return.
   R1.3: Concurrent different keys for one caller can each pass the budget check.
   R1.4: Each `agent:<name>` identity receives its own 256-in-24-hours budget.
   R2.1: The mod-wide 256 MiB state quota can be filled by many caller identities, including `agent:<name>` identities.
@@ -101,6 +102,7 @@ may read it (F-SEE-1).
 - **The page's view.** `activity` is page-only and returns no claim, basis, request key or
   verdict (`logic/src/lib.rs`, `wit/activity.wit`).
   The aggregate is not protected against suppression when its registry is full.
+  R6.1 (accepted): A full-share caller can attempt new ids without hitting the sent or open-call budgets. It loads its share for each refusal; it writes `last-problem` only when its value differs from `share-full`. The remaining load is unbounded by those budgets.
   R5.1 (accepted): A caller with a full 4 MiB share can replace a `no-account` or
   other page notice with `share-full` on each new call. The notice does not name
   the caller; the next fresh failed call records its own cause. A per-caller notice is

@@ -231,7 +231,7 @@ def request(id_, claim='The library is open'):
          'answered-by-asker': False}]}}
 
 
-def regress_S453_replay_clears_no_account():
+def regress_S453_replay_keeps_failure_notice():
     # F-SEE-1: a stored verdict does not prove a later failure has been resolved.
     # Preview restarts reset state, so an HTTP failure proves the same last-problem path.
     ok = {'ok': {'stance': 'supports', 'score': 0.75,
@@ -248,7 +248,7 @@ def regress_S453_replay_clears_no_account():
                                           'returns': ok})
         seen = call(preview, 'activity.read', {})['ok']['last-problem']
         if seen != 'the judge answered 400':
-            raise AssertionError(f'regress_S453_replay_clears_no_account: {seen!r}')
+            raise AssertionError(f'regress_S453_replay_keeps_failure_notice: {seen!r}')
     finally:
         stop()
 
@@ -362,7 +362,7 @@ def main():
               'the CI job preview-judge runs it. ' + str(e))
         return
     failures()
-    regress_S453_replay_clears_no_account()
+    regress_S453_replay_keeps_failure_notice()
     regress_S453_full_share_notice_reaches_page()
 
 
