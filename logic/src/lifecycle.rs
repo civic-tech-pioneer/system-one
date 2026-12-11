@@ -199,6 +199,24 @@ fn over_budget(data: &Value, now: u64) -> bool {
             .count()
             >= MAX_OPEN
 }
+fn record_outcome(
+    data: &mut Value,
+    i: usize,
+    outcome: &Result<Verdict, JudgeError>,
+    result_at: u64,
+) -> Result<(), JudgeError> {
+    let reserved = serde_json::to_vec(data).expect("state JSON").len();
+    data["rows"][i].as_object_mut().expect("row").remove("pad");
+    data["rows"][i]["result-at"] = json!(result_at);
+    data["rows"][i]["outcome"] = match outcome {
+        Ok(v) => json!({"ok":verdict_json(v)}),
+        Err(e) => json!({"err":error_text(e)}),
+    };
+    if serde_json::to_vec(data).expect("state JSON").len() > reserved {
+        return Err(JudgeError::JudgeUnavailable);
+    }
+    Ok(())
+}
 fn reserve_bytes(request: &Request) -> usize {
     // Either Jev or the fake can cite each supplied basis item once. Serialize the
     // longest possible answer using the actual strings, including JSON escaping.
@@ -346,18 +364,7 @@ pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
             Attempt::Unsent(_) => {
                 data["rows"].as_array_mut().expect("rows").remove(i);
             }
-            Attempt::Sent(outcome) => {
-                let reserved = serde_json::to_vec(&data).expect("state JSON").len();
-                data["rows"][i].as_object_mut().expect("row").remove("pad");
-                data["rows"][i]["result-at"] = json!(now_ms());
-                data["rows"][i]["outcome"] = match outcome {
-                    Ok(v) => json!({"ok":verdict_json(v)}),
-                    Err(e) => json!({"err":error_text(e)}),
-                };
-                if serde_json::to_vec(&data).expect("state JSON").len() > reserved {
-                    return Err(JudgeError::JudgeUnavailable); // impossible for either bounded engine
-                }
-            }
+            Attempt::Sent(outcome) => record_outcome(&mut data, i, outcome, now_ms())?,
         }
         match save(&state_key, &data) {
             Ok(()) => {
@@ -405,12 +412,12 @@ mod tests {
         assert!(!valid(&r));
     }
     #[test]
-    fn f_jdg_2_retains_result_for_30_days_after_outcome() {
+    fn f_jdg_2_retains_result_for_48_hours_after_outcome() {
         let at = 5 * DAY_MS;
         let mut data = json!({"rows":[{"result-at":at,"outcome":{"err":"judge-unavailable"}}]});
-        prune(&mut data, at + RETENTION_MS - 1);
+        prune(&mut data, at + 2 * DAY_MS - 1);
         assert_eq!(data["rows"].as_array().unwrap().len(), 1);
-        prune(&mut data, at + RETENTION_MS);
+        prune(&mut data, at + 2 * DAY_MS);
         assert!(data["rows"].as_array().unwrap().is_empty());
         let mut d = json!({"rows":[{"at":at}]});
         prune(&mut d, at + RETENTION_MS - 1);
@@ -460,6 +467,67 @@ mod tests {
             "{MAX_OPEN} in-flight calls hold {} MiB > 64 MiB",
             (MAX_OPEN * per_call) >> 20
         );
+    }
+    #[test]
+    fn val_f_jdg_5_three_days_of_modest_requests_fit_the_share() {
+        use crate::exports::mods::system_one::judge::BasisItem;
+        let mut r = Request {
+            id: "k".into(),
+            claim: "c".repeat(200),
+            basis: (0..8)
+                .map(|i| BasisItem {
+                    id: format!("b{i}"),
+                    text: "t".repeat(500),
+                    bearing: Bearing::For,
+                    answered_by_asker: false,
+                })
+                .collect(),
+            context: None,
+        };
+        let outcome = Ok(Verdict {
+            stance: Stance::Unsettled,
+            score: None,
+            reasons: vec![],
+        });
+        let mut data = json!({"rows": []});
+        let start = 100 * DAY_MS;
+        for day in 0..3 {
+            let now = start + day * DAY_MS;
+            prune(&mut data, now);
+            assert_eq!(
+                data["rows"].as_array().unwrap().len(),
+                if day < 2 {
+                    day as usize * MAX_PER_DAY
+                } else {
+                    MAX_PER_DAY
+                },
+                "completed rows must expire 48 hours after the outcome"
+            );
+            for k in 0..MAX_PER_DAY {
+                r.id = format!("day-{day}-request-{k}");
+                assert!(valid(&r));
+                assert!(
+                    !over_budget(&data, now),
+                    "day {day}, request {k}: daily budget"
+                );
+                let reserve = reserve_bytes(&r);
+                let charge = reserve + 320;
+                let used: usize = data["rows"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|row| row["charge"].as_u64().unwrap() as usize)
+                    .sum();
+                assert!(
+                    used + charge <= CALLER_CAP,
+                    "day {day}, request {k}: {used} + {charge} exceeds caller cap {CALLER_CAP}"
+                );
+                data["rows"].as_array_mut().unwrap().push(json!({"key":request_key(&r.id),
+                    "fingerprint":fingerprint(&r),"at":now,"pad":" ".repeat(reserve),"charge":charge}));
+                let i = data["rows"].as_array().unwrap().len() - 1;
+                record_outcome(&mut data, i, &outcome, now).unwrap();
+            }
+        }
     }
     #[test]
     fn ac3_budgets_are_per_caller_and_rolling_day() {
