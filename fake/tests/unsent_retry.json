@@ -1,0 +1,14 @@
+{
+  "steps": [
+    {
+      "call": "judge.judge",
+      "args": {"request": {"id": "key-before-account", "claim": "[[no-account-once]]", "basis": [], "context": null}},
+      "returns": {"err": "no-account"}
+    },
+    {
+      "call": "judge.judge",
+      "args": {"request": {"id": "key-before-account", "claim": "[[no-account-once]]", "basis": [], "context": null}},
+      "returns": {"ok": {"stance": "unsettled", "score": null, "reasons": []}}
+    }
+  ]
+}
