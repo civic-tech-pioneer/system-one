@@ -255,22 +255,22 @@ fn reserve_bytes(request: &Request) -> usize {
         .len()
         + 512
 }
+fn extended_registry(read: Result<Option<Vec<u8>>, StateError>, who: &str) -> Option<Vec<u8>> {
+    let mut callers = match read {
+        Ok(Some(bytes)) => serde_json::from_slice::<Vec<String>>(&bytes).ok()?,
+        Ok(None) => Vec::new(),
+        Err(_) => return None,
+    };
+    if callers.iter().any(|c| c == who) {
+        return None;
+    }
+    callers.push(who.to_owned());
+    let bytes = serde_json::to_vec(&callers).ok()?;
+    (bytes.len() < ACTIVITY_CAP).then_some(bytes)
+}
 fn register(who: &str) {
     // The page's aggregate is telemetry only. A full registry must not block a caller.
-    if let Ok(Some(bytes)) = state::get(REGISTRY) {
-        if let Ok(mut callers) = serde_json::from_slice::<Vec<String>>(&bytes)
-            && !callers.iter().any(|c| c == who)
-        {
-            callers.push(who.to_owned());
-            if let Ok(bytes) = serde_json::to_vec(&callers)
-                && bytes.len() < ACTIVITY_CAP
-                && state::put(REGISTRY, &bytes).is_ok()
-            {
-                let _ = state::commit();
-            }
-        }
-    } else if let Ok(bytes) = serde_json::to_vec(&vec![who])
-        && bytes.len() < ACTIVITY_CAP
+    if let Some(bytes) = extended_registry(state::get(REGISTRY), who)
         && state::put(REGISTRY, &bytes).is_ok()
     {
         let _ = state::commit();
@@ -297,7 +297,11 @@ fn activity_summary(who: &str, data: &Value, now: u64) -> Value {
         .count();
     let last_at = rows
         .iter()
-        .filter_map(|r| r["at"].as_u64())
+        .filter_map(|r| {
+            r["at"]
+                .as_u64()
+                .filter(|at| at.saturating_add(DAY_MS) > now)
+        })
         .max()
         .unwrap_or(0);
     json!({"caller":who,"recent":recent,"open":open,"last-at":last_at})
@@ -367,6 +371,7 @@ fn reserve(
         .map(|r| r["charge"].as_u64().unwrap_or(0) as usize)
         .sum();
     if used.saturating_add(charge) > CALLER_CAP {
+        let _ = state::put("last-problem", b"share-full");
         return Err(JudgeError::OverBudget);
     }
     data["rows"].as_array_mut().expect("rows").push(
@@ -467,6 +472,32 @@ mod tests {
         let summary = activity_summary("page", &data, now);
         assert_eq!(summary["recent"], 1);
         assert_eq!(summary["open"], 1);
+        assert_eq!(summary["last-at"], now - DAY_MS + 1);
+        let old = json!({"rows":[{"at":now-DAY_MS}]});
+        assert_eq!(activity_summary("page", &old, now)["last-at"], 0);
+    }
+    #[test]
+    fn f_see_1_s453_ac1_registry_read_error_preserves_registry() {
+        assert!(extended_registry(Err(StateError::Conflict), "page").is_none());
+        assert_eq!(
+            extended_registry(Ok(None), "page"),
+            Some(b"[\"page\"]".to_vec())
+        );
+    }
+    #[test]
+    fn f_jdg_2_s453_ac2_outcome_charges_its_stored_row() {
+        let mut data = json!({"rows":[{"key":"k","at":1,"charge":999,"pad":" ".repeat(512)}]});
+        let result = Ok(Verdict {
+            stance: Stance::Unsettled,
+            score: None,
+            reasons: vec![],
+        });
+        record_outcome(&mut data, 0, &result, 2).unwrap();
+        let row = &data["rows"][0];
+        assert_eq!(
+            row["charge"].as_u64().unwrap() as usize,
+            serde_json::to_vec(row).unwrap().len() + 1
+        );
     }
     #[test]
     fn f_jdg_5_callers_have_distinct_state_shares() {
@@ -550,7 +581,7 @@ mod tests {
         }
     }
     #[test]
-    fn adv_s355_reserve_is_synchronous_before_jev_await() {
+    fn ac3_reserve_has_a_synchronous_signature() {
         fn synchronous(request: &Request) -> Result<Reservation, JudgeError> {
             reserve(request, "page", "key", "id", "fp", 0)
         }
