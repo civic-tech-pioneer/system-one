@@ -249,6 +249,9 @@ def failures():
         run_step(preview, 'after', {'call':'judge.judge','args':request('after'),
                   'returns':{'ok':{'stance':'supports','score':0.75,'reasons':[
                     {'text':'The schedule says open','basis-ids':['source-1']}]}}})
+        # F-SEE-1 / regress_S355_stale_no_account: a later successful call clears the old failure notice.
+        if call(preview, 'activity.read', {})['ok']['last-problem'] is not None:
+            raise AssertionError('regress_S355_stale_no_account: success kept the old failure notice')
         callers = call(preview, 'activity.read', {})['ok']['callers']
         if [(c['caller'],c['recent'],c['open']) for c in callers] != [('page',4,0)]:
             raise AssertionError(f'activity: {callers}')

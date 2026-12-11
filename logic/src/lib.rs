@@ -143,10 +143,14 @@ impl Engine for Jev {
 }
 impl Guest for Mod {
     async fn judge(request: Request) -> Result<Verdict, JudgeError> {
-        lifecycle::judge::<Jev>(request).await
+        let result = lifecycle::judge::<Jev>(request).await;
+        if result.is_ok() {
+            let _ = state::delete(LAST_PROBLEM);
+        }
+        result
     }
 }
-fn activity_of(data: &Value, _now: u64) -> Vec<CallerActivity> {
+fn activity_of(data: &Value) -> Vec<CallerActivity> {
     let mut callers = data["callers"]
         .as_array()
         .into_iter()
@@ -166,14 +170,13 @@ fn activity_of(data: &Value, _now: u64) -> Vec<CallerActivity> {
 fn overview_for(
     identity: &str,
     data: &Value,
-    now: u64,
     problem: Option<String>,
 ) -> Result<Overview, ActivityError> {
     if identity != "page" {
         return Err(ActivityError::NotPage);
     }
     Ok(Overview {
-        callers: activity_of(data, now),
+        callers: activity_of(data),
         last_problem: problem,
     })
 }
@@ -186,7 +189,6 @@ impl ActivityGuest for Mod {
         overview_for(
             &identity,
             &lifecycle::activity_rows().unwrap_or_else(|_| json!({"callers":[]})),
-            lifecycle::now_ms(),
             state::get(LAST_PROBLEM)
                 .ok()
                 .flatten()
@@ -217,8 +219,8 @@ mod tests {
     fn ac4_activity_is_page_only_and_contains_no_request() {
         let data =
             json!({"callers":[{"caller":"local/deliberation","recent":1,"open":0,"last-at":10}]});
-        assert!(overview_for("host", &data, 11, None).is_err());
-        let view = overview_for("page", &data, 11, None).unwrap();
+        assert!(overview_for("host", &data, None).is_err());
+        let view = overview_for("page", &data, None).unwrap();
         assert_eq!(view.callers[0].recent, 1);
         assert_eq!(view.callers[0].open, 0);
     }

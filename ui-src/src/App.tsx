@@ -8,6 +8,7 @@ type CallerActivity = { caller: string; recent: number; open: number; 'last-at':
 type Overview = { callers: CallerActivity[]; 'last-problem': string | null };
 const problemHint = (problem: string) => problem === 'no-account'
   ? 'No judge key yet. Enter Jev\'s key and origin in the app, on System One\'s manager page, under Judge key.'
+  : problem === 'share-full' ? 'This caller\'s share is full. Older requests must expire before it can ask again.'
   : `The last request that failed: ${problem}.`;
 const when = (ms: number) => ms ? new Date(ms).toLocaleString() : '—';
 declare global { interface Window { watane: { call: (name: string, args: unknown) => Promise<Reply<unknown>> } } }
