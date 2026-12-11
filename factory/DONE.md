@@ -119,3 +119,13 @@ Sketched 2026-12-11 15:15 UTC by Deputy Rock. Upkeep slice, exempt from the size
 - Security boundary (design/TECHNICAL.md 4): items 2 and 4 touch its files; the adversary runs if the diff reaches the budget or key code.
 
 Done 2026-12-11 (PR #44, 285ed0e7): the page clears 'No judge key yet' only after a fresh call with the key, a full-share refusal shows on the activity page, and the budget/replay order is tested again. Builder Codex, reviewer Claude; 2 rounds (3/5, 0/2). R5.1, R6.1, R6.2 accepted. About 1.5 h in flight. Leftovers: #42 (share cost), #45.
+
+### S454 system-one upkeep: one share read per judge call; S453 leftovers (#42, #45) (upkeep lane)
+Sketched 2026-12-11 17:10 UTC by Deputy Rock. Upkeep slice, exempt from the size rule. Builder Codex, reviewer Claude. Issues: #42 (what is left), #45.
+1. A judge call reads and writes the caller's share once each, not twice; `state_full.json` and the full-share preview check get faster, and the PR states the fake suite and `preview-judge` times before and after (#42).
+2. A full-share refusal writes `last-problem` only when the stored value differs (#45, R6.1's cheap option); R6.1 and R6.2 recorded in `design/TECHNICAL.md` 4 (#45).
+3. `regress_S453_replay_clears_no_account` renamed to `regress_S453_replay_keeps_failure_notice` (#45).
+- Touches: `logic/`, `fake/logic/` (byte-identical `lifecycle.rs`), `fake/tests/`, `tests/`, `design/TECHNICAL.md` 4. Interfaces: none change.
+- Security boundary (design/TECHNICAL.md 4, who spends the key): item 1 touches the budget code; the adversary runs.
+
+Done 2026-12-11 (PR #47, 072002a8): a judge call's share layout stays as is, with its double read/write recorded as a known limit in design/TECHNICAL.md 4 (#42 closed as not planned by deputy ruling); the S453 leftovers in #45 are fixed. Builder Codex, reviewer Claude; 1 round (0/2) after one BLOCK ruled. Adversary HELD, user-sim ACCEPTED. No new accepted risks. PR open 17:10Z to 17:41Z.
