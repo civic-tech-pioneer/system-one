@@ -36,11 +36,11 @@ without spending; after a response it retries saving the outcome without another
 concurrent repeat while the first call is open returns `judge-unavailable`. A reservation
 without an outcome stops counting as open 24 hours after its start, but a retry under its key
 still returns `judge-unavailable` without spending. It is removed 30 days after its start.
-A result stays for 30 days after its outcome, then may be removed; a later repeat is judged
+A result stays for 48 hours after its outcome, then may be removed; a later repeat is judged
 and charged again. The 256 calls in a rolling 24-hour window count sent reservations; 32 open
 calls per caller count outcome-less records from the last 24 hours. Unsent attempts release
-their reservations. Each caller share is capped at 1 MB, is dropped before the Jev await,
-and a full share returns `over-budget` before send. The page aggregates bounded activity
+their reservations. Each caller share is capped below the host's 4 MiB value limit; it is released before the Jev await,
+a completed row counts only its stored size, and a full share returns `over-budget` before send. The page aggregates bounded activity
 summaries without copying full outcomes (F-JDG-5, F-JDG-6).
 
 The score is finite in [0, 1], absent only for `unsettled`, and reasons cite only this request's
@@ -79,7 +79,7 @@ may read it (F-SEE-1).
 
 - **Who may ask.** The host enforces the `Call` grant before entering `judge`. The provider
   keys records by `caller.identity` and hashed request key (`logic/src/lifecycle.rs`), so one
-  caller cannot read or replay another's outcome. It retains outcomes for 30 days.
+  caller cannot read or replay another's outcome. It retains outcomes for 48 hours.
   R1.1: A granted caller can fill its share; the full share refuses `over-budget` before send.
 - **The key.** The host keeps account `judge`. The real mod uses account-bound HTTPS and
   imports nothing that reads a credential (`logic/src/jev.rs`, `logic/src/lib.rs`, `wit/`,
@@ -93,6 +93,9 @@ may read it (F-SEE-1).
   R1.4: Each `agent:<name>` identity receives its own 256-in-24-hours budget.
   R2.1: The mod-wide 256 MiB state quota can be filled by many caller identities, including `agent:<name>` identities.
   R2.2: The unsent/sent split assumes watane 0.2.0 response errors after a send are only `Gone` or `Failed`.
+  R3.1: Near-maximal requests may fill one caller's share before it reaches 256 newly judged calls in a day.
+  R3.2: An oversized argument can trap the shared instance before this mod validates it; the host must cap lifted arguments.
+  R3.3: Several caller identities with 32 maximal calls each in flight may approach the shared 64 MiB instance limit.
 - **The page's view.** `activity` is page-only and returns no claim, basis, request key or
   verdict (`logic/src/lib.rs`, `wit/activity.wit`).
   The aggregate is not protected against suppression when its registry is full.

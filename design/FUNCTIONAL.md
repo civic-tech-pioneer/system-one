@@ -21,7 +21,7 @@ What the mod does, for people and for other mods. Below `VISION.md`, above `TECH
 ## For a mod that asks
 
 - **F-JDG-1** A granted mod asks for a judgment of a claim on a basis it gives, with a request key it chose, and gets the verdict, score and reasons as the result of that one awaited call. The caller needs no poll or timer.
-- **F-JDG-2** Asking again with the same caller and request key returns the recorded result without judging or spending the key again, even after watane restarts. Changed fields under that key are refused. A result is retained for 30 days after the result; after that, a repeat is judged and charged again.
+- **F-JDG-2** Asking again with the same caller and request key returns the recorded result without judging or spending the key again, even after watane restarts. Changed fields under that key are refused. A result is retained for 48 hours after the result; after that, a repeat is judged and charged again.
 - **F-JDG-3** Every refusal names its cause; a refusal by the host (no grant, mod absent) is
   passed through as the host's, never hidden.
 - **F-JDG-5** Each caller has at most 32 open judge calls and 256 newly judged requests in 24 hours.

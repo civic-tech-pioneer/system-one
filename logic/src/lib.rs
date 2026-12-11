@@ -179,8 +179,12 @@ fn overview_for(
 }
 impl ActivityGuest for Mod {
     fn read() -> Result<Overview, ActivityError> {
+        let identity = caller::identity().unwrap_or_default();
+        if identity != "page" {
+            return Err(ActivityError::NotPage);
+        }
         overview_for(
-            &caller::identity().unwrap_or_default(),
+            &identity,
             &lifecycle::activity_rows().unwrap_or_else(|_| json!({"callers":[]})),
             lifecycle::now_ms(),
             state::get(LAST_PROBLEM)

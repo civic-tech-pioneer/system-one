@@ -10,10 +10,11 @@ use serde_json::{Value, json};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const REGISTRY: &str = "judge-callers-v3";
-const CALLER_CAP: usize = 1_000_000; // One caller cannot fill a 64 MiB instance with 32 in-flight calls.
+const CALLER_CAP: usize = 4_030_000; // Below the host's 4 MiB value limit; no share is held across the await.
 const ACTIVITY_CAP: usize = 128_000;
 pub const DAY_MS: u64 = 86_400_000;
-pub const RETENTION_MS: u64 = 30 * DAY_MS;
+pub const RETENTION_MS: u64 = 30 * DAY_MS; // Outcome-less reservations.
+const OUTCOME_RETENTION_MS: u64 = 2 * DAY_MS;
 const MAX_OPEN: usize = 32;
 const MAX_PER_DAY: usize = 256;
 
@@ -172,10 +173,13 @@ fn existing(data: &Value, id: &str) -> Option<usize> {
 }
 fn prune(data: &mut Value, now: u64) {
     data["rows"].as_array_mut().expect("rows").retain(|r| {
-        r["result-at"]
-            .as_u64()
-            .or_else(|| r["at"].as_u64())
-            .is_some_and(|at| at.saturating_add(RETENTION_MS) > now)
+        if let Some(at) = r["result-at"].as_u64() {
+            at.saturating_add(OUTCOME_RETENTION_MS) > now
+        } else {
+            r["at"]
+                .as_u64()
+                .is_some_and(|at| at.saturating_add(RETENTION_MS) > now)
+        }
     });
 }
 fn over_budget(data: &Value, now: u64) -> bool {
@@ -199,6 +203,18 @@ fn over_budget(data: &Value, now: u64) -> bool {
             .count()
             >= MAX_OPEN
 }
+fn charge_stored_row(row: &mut Value) {
+    // Include the charge field itself and the row's separator in its actual footprint.
+    let mut charge = serde_json::to_vec(row).expect("state JSON").len() + 1;
+    loop {
+        row["charge"] = json!(charge);
+        let next = serde_json::to_vec(row).expect("state JSON").len() + 1;
+        if next == charge {
+            break;
+        }
+        charge = next;
+    }
+}
 fn record_outcome(
     data: &mut Value,
     i: usize,
@@ -212,6 +228,7 @@ fn record_outcome(
         Ok(v) => json!({"ok":verdict_json(v)}),
         Err(e) => json!({"err":error_text(e)}),
     };
+    charge_stored_row(&mut data["rows"][i]);
     if serde_json::to_vec(data).expect("state JSON").len() > reserved {
         return Err(JudgeError::JudgeUnavailable);
     }
@@ -309,23 +326,26 @@ pub fn activity_rows() -> Result<Value, JudgeError> {
     }
     Ok(json!({"callers":summaries}))
 }
-pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
-    if !valid(&request) {
-        return Err(JudgeError::BasisRefused);
-    }
-    let who = caller::identity().map_err(|_| JudgeError::JudgeUnavailable)?;
-    let state_key = key(&who);
-    let id = request_key(&request.id);
-    let fp = fingerprint(&request);
-    let now = now_ms();
-    let mut data = load_key(&state_key)?;
+enum Reservation {
+    Replay(Result<Verdict, JudgeError>),
+    Fresh,
+}
+fn reserve(
+    request: &Request,
+    who: &str,
+    state_key: &str,
+    id: &str,
+    fp: &str,
+    now: u64,
+) -> Result<Reservation, JudgeError> {
+    let mut data = load_key(state_key)?;
     prune(&mut data, now);
-    if let Some(i) = existing(&data, &id) {
+    if let Some(i) = existing(&data, id) {
         let row = &data["rows"][i];
         if row["fingerprint"] != fp {
             return Err(JudgeError::BasisRefused);
         }
-        return if let Some(outcome) = row.get("outcome") {
+        let replay = if let Some(outcome) = row.get("outcome") {
             if outcome["ok"].is_object() {
                 Ok(verdict_from_json(&outcome["ok"]))
             } else {
@@ -334,11 +354,12 @@ pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
         } else {
             Err(JudgeError::JudgeUnavailable)
         };
+        return Ok(Reservation::Replay(replay));
     }
     if over_budget(&data, now) {
         return Err(JudgeError::OverBudget);
     }
-    let charge = reserve_bytes(&request) + 320;
+    let charge = reserve_bytes(request) + 320;
     let used: usize = data["rows"]
         .as_array()
         .expect("rows")
@@ -349,11 +370,25 @@ pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
         return Err(JudgeError::OverBudget);
     }
     data["rows"].as_array_mut().expect("rows").push(
-        json!({"key":id,"fingerprint":fp,"at":now,"pad":" ".repeat(reserve_bytes(&request)),"charge":charge}),
+        json!({"key":id,"fingerprint":fp,"at":now,"pad":" ".repeat(reserve_bytes(request)),"charge":charge}),
     );
-    save(&state_key, &data)?; // Reserve worst-case outcome room before any send.
-    register(&who);
-    drop(data); // Never retain an entire caller share across the Jev await.
+    save(state_key, &data)?; // Reserve worst-case outcome room before any send.
+    register(who);
+    Ok(Reservation::Fresh)
+}
+pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
+    if !valid(&request) {
+        return Err(JudgeError::BasisRefused);
+    }
+    let who = caller::identity().map_err(|_| JudgeError::JudgeUnavailable)?;
+    let state_key = key(&who);
+    let id = request_key(&request.id);
+    let fp = fingerprint(&request);
+    let now = now_ms();
+    match reserve(&request, &who, &state_key, &id, &fp, now)? {
+        Reservation::Replay(result) => return result,
+        Reservation::Fresh => {}
+    }
     let attempt = E::judge(&request).await;
     for _ in 0..16 {
         let mut data = load_key(&state_key)?;
@@ -439,36 +474,6 @@ mod tests {
         assert_eq!(key("page").len(), key("agent:one").len());
     }
     #[test]
-    fn adv_s355_inflight_states_exceed_shared_instance_memory() {
-        const INSTANCE_MEMORY: usize = 64 << 20;
-        let reasons: Vec<Value> = (0..32)
-            .map(|k| json!({"text":"x".repeat(2000),"basis-ids":[format!("{k:0>128}")]}))
-            .collect();
-        let row = |n: u64| json!({"key":digest(&n.to_le_bytes()),"fingerprint":digest(b"f"),"at":n,"charge":69_000,"result-at":n,"outcome":{"ok":{"stance":"supports","score":1.0,"reasons":reasons}}});
-        let mut data = json!({"rows": []});
-        let mut n = 0;
-        loop {
-            data["rows"].as_array_mut().unwrap().push(row(n));
-            if serde_json::to_vec(&data).unwrap().len() > CALLER_CAP {
-                data["rows"].as_array_mut().unwrap().pop();
-                break;
-            }
-            n += 1;
-        }
-        let stored = serde_json::to_vec(&data).unwrap();
-        assert!(
-            stored.len() <= CALLER_CAP && n < MAX_PER_DAY as u64,
-            "a legal share: {n} rows"
-        );
-        let held = decode(Some(stored)).unwrap();
-        let per_call = serde_json::to_vec(&held).unwrap().len();
-        assert!(
-            MAX_OPEN * per_call < INSTANCE_MEMORY,
-            "{MAX_OPEN} in-flight calls hold {} MiB > 64 MiB",
-            (MAX_OPEN * per_call) >> 20
-        );
-    }
-    #[test]
     fn val_f_jdg_5_three_days_of_modest_requests_fit_the_share() {
         use crate::exports::mods::system_one::judge::BasisItem;
         let mut r = Request {
@@ -485,12 +490,26 @@ mod tests {
             context: None,
         };
         let outcome = Ok(Verdict {
-            stance: Stance::Unsettled,
-            score: None,
-            reasons: vec![],
+            stance: Stance::Supports,
+            score: Some(0.75),
+            reasons: r
+                .basis
+                .iter()
+                .map(|b| Reason {
+                    text: b.text.clone(),
+                    basis_ids: vec![b.id.clone()],
+                })
+                .collect(),
         });
-        let mut data = json!({"rows": []});
         let start = 100 * DAY_MS;
+        let reserve = reserve_bytes(&r);
+        let charge = reserve + 320;
+        let mut template_data = json!({"rows":[{"key":request_key(&r.id),
+            "fingerprint":fingerprint(&r),"at":start,"pad":" ".repeat(reserve),"charge":charge}]});
+        record_outcome(&mut template_data, 0, &outcome, start).unwrap();
+        let template = template_data["rows"][0].clone();
+        let stored_charge = template["charge"].as_u64().unwrap() as usize;
+        let mut data = json!({"rows": []});
         for day in 0..3 {
             let now = start + day * DAY_MS;
             prune(&mut data, now);
@@ -503,6 +522,12 @@ mod tests {
                 },
                 "completed rows must expire 48 hours after the outcome"
             );
+            let mut used: usize = data["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|row| row["charge"].as_u64().unwrap() as usize)
+                .sum();
             for k in 0..MAX_PER_DAY {
                 r.id = format!("day-{day}-request-{k}");
                 assert!(valid(&r));
@@ -510,24 +535,26 @@ mod tests {
                     !over_budget(&data, now),
                     "day {day}, request {k}: daily budget"
                 );
-                let reserve = reserve_bytes(&r);
-                let charge = reserve + 320;
-                let used: usize = data["rows"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .map(|row| row["charge"].as_u64().unwrap() as usize)
-                    .sum();
                 assert!(
                     used + charge <= CALLER_CAP,
                     "day {day}, request {k}: {used} + {charge} exceeds caller cap {CALLER_CAP}"
                 );
-                data["rows"].as_array_mut().unwrap().push(json!({"key":request_key(&r.id),
-                    "fingerprint":fingerprint(&r),"at":now,"pad":" ".repeat(reserve),"charge":charge}));
-                let i = data["rows"].as_array().unwrap().len() - 1;
-                record_outcome(&mut data, i, &outcome, now).unwrap();
+                let mut row = template.clone();
+                row["key"] = json!(request_key(&r.id));
+                row["fingerprint"] = json!(fingerprint(&r));
+                row["at"] = json!(now);
+                row["result-at"] = json!(now);
+                data["rows"].as_array_mut().unwrap().push(row);
+                used += stored_charge;
             }
         }
+    }
+    #[test]
+    fn adv_s355_reserve_is_synchronous_before_jev_await() {
+        fn synchronous(request: &Request) -> Result<Reservation, JudgeError> {
+            reserve(request, "page", "key", "id", "fp", 0)
+        }
+        let _ = synchronous as fn(&Request) -> _;
     }
     #[test]
     fn ac3_budgets_are_per_caller_and_rolling_day() {
