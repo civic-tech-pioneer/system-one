@@ -57,6 +57,10 @@ it('f_key_1_ac4_explains_where_the_key_lives', async () => {
   expect(root.textContent).toContain('under Judge key');
   expect(root.textContent).toContain('Jev');
 });
+it('f_see_1_s453_ac2_explains_a_full_share_refusal', async () => {
+  const { root } = mount(async () => supports, () => ({ ...quiet, 'last-problem':'share-full' }));
+  await vi.waitFor(() => expect(root.textContent).toContain('share is full'));
+});
 it('f_try_1_ac5_basis_items_get_unused_stable_ids', () => {
   const { root, button } = mount(async () => supports);
   button('Add item').click(); button('Add item').click();
