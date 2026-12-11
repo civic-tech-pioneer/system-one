@@ -15,12 +15,21 @@ pub trait Engine {
     async fn judge(request: &Request) -> Result<Verdict, JudgeError>;
 }
 
-pub fn load() -> Value {
-    state::get(KEY)
-        .ok()
-        .flatten()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_else(|| json!({"rows": []}))
+fn decode(bytes: Option<Vec<u8>>) -> Result<Value, JudgeError> {
+    match bytes {
+        None => Ok(json!({"rows": []})),
+        Some(bytes) => {
+            let data: Value =
+                serde_json::from_slice(&bytes).map_err(|_| JudgeError::JudgeUnavailable)?;
+            if !data["rows"].is_array() {
+                return Err(JudgeError::JudgeUnavailable);
+            }
+            Ok(data)
+        }
+    }
+}
+pub fn load() -> Result<Value, JudgeError> {
+    decode(state::get(KEY).map_err(|_| JudgeError::JudgeUnavailable)?)
 }
 fn save(data: &Value) -> Result<(), JudgeError> {
     state::put(KEY, &serde_json::to_vec(data).expect("state JSON"))
@@ -137,7 +146,7 @@ pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
         return Err(JudgeError::BasisRefused);
     }
     let who = caller::identity().map_err(|_| JudgeError::JudgeUnavailable)?;
-    let mut data = load();
+    let mut data = load()?;
     let fp = fingerprint(&request);
     if let Some(i) = existing(&data, &who, &request.id) {
         let row = &data["rows"][i];
@@ -164,7 +173,7 @@ pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
         .push(json!({"caller":who,"id":request.id,"request":fp,"at":now}));
     save(&data)?; // Reserve durably before any spend or await.
     let outcome = E::judge(&request).await;
-    let mut data = load();
+    let mut data = load()?;
     if let Some(i) = existing(&data, &who, &request.id) {
         data["rows"][i]["outcome"] = match &outcome {
             Ok(v) => json!({"ok":verdict_json(v)}),
@@ -178,6 +187,13 @@ pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn f_jdg_6_ac2_corrupt_state_fails_closed_before_spend() {
+        // F-JDG-6: an unreadable record cannot be treated as a fresh key.
+        assert!(decode(Some(b"not json".to_vec())).is_err());
+        assert!(decode(Some(b"{}".to_vec())).is_err());
+        assert!(decode(None).is_ok());
+    }
     #[test]
     fn ac2_fingerprint_and_validation_bind_a_key_to_all_fields() {
         use crate::exports::mods::system_one::judge::BasisItem;
@@ -201,6 +217,7 @@ mod tests {
     }
     #[test]
     fn ac3_budgets_are_per_caller_and_rolling_day() {
+        // F-JDG-5: both budgets are per caller and the judged window rolls.
         let now = 10 * RETENTION_MS;
         let mut data = json!({"rows": (0..255).map(|_| json!({"caller":"a","at":now-1,"outcome":{"ok":{}}})).collect::<Vec<_>>()});
         assert!(!over_budget(&data, "a", now));

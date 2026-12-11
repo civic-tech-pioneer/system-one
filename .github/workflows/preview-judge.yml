@@ -39,7 +39,7 @@ jobs:
           dev/scripts/vendor.sh "$HOME/.cache/watane-dev/vendor"
           echo "$RUNNER_TEMP/watane/target/debug" >> "$GITHUB_PATH"
           echo "WATANE_BIN=$RUNNER_TEMP/watane/target/debug/watane" >> "$GITHUB_ENV"
-          rustup target add wasm32-wasip2 --toolchain stable
+          rustup target add wasm32-wasip3 --toolchain stable
       - name: the C8 contract files on the real mod, and the failure causes
         env:
           REQUIRE_SCRIPTED_JUDGE: "1"

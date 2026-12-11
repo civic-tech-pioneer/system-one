@@ -1,8 +1,7 @@
 wit_bindgen::generate!({ path: "../wit", world: "judge-consumer", generate_all });
 use exports::mods::judge_consumer::probe::Guest;
-use exports::watane::host::timer_sink::Guest as TimerGuest;
 use mods::system_one::judge::{self, BasisItem, Bearing, Request, Stance, Verdict};
-use watane::host::{manage, state, timers};
+use watane::host::{manage, state};
 struct Consumer;
 const CLAIM: &str = "The library is open";
 
@@ -27,7 +26,7 @@ fn advice(claim: &str, verdict: &Verdict) -> String {
     format!("{thinks} That is advice; I approve nothing on it.")
 }
 impl Guest for Consumer {
-    fn withdraw() -> bool {
+    async fn withdraw() -> bool {
         manage::withdraw(
             "judge-consumer",
             &manage::Grant::Call(manage::Provided {
@@ -37,9 +36,9 @@ impl Guest for Consumer {
         )
         .is_ok()
     }
-    fn start(id: String) -> bool {
+    async fn start(id: String) -> bool {
         let request = Request {
-            id: id.clone(),
+            id,
             claim: CLAIM.into(),
             basis: vec![BasisItem {
                 id: "schedule".into(),
@@ -49,35 +48,17 @@ impl Guest for Consumer {
             }],
             context: None,
         };
-        if judge::start(&request).is_err() {
+        let Ok(verdict) = judge::judge(request).await else {
             return false;
-        }
-        state::put("request", id.as_bytes());
-        timers::after("read-judge", 1).is_ok()
+        };
+        state::put("result", advice(CLAIM, &verdict).as_bytes()).is_ok()
     }
-    fn read_result() -> String {
+    async fn read_result() -> String {
         state::get("result")
+            .ok()
+            .flatten()
             .and_then(|b| String::from_utf8(b).ok())
             .unwrap_or_default()
-    }
-}
-impl TimerGuest for Consumer {
-    fn fired(id: String) {
-        if id != "read-judge" {
-            return;
-        }
-        let Some(request) = state::get("request").and_then(|b| String::from_utf8(b).ok()) else {
-            return;
-        };
-        match judge::poll(&request) {
-            Ok(judge::PollState::Pending) => {
-                let _ = timers::after("read-judge", 1);
-            }
-            Ok(judge::PollState::Ready(verdict)) => {
-                state::put("result", advice(CLAIM, &verdict).as_bytes())
-            }
-            Err(_) => state::put("result", b"refused"),
-        }
     }
 }
 export!(Consumer);

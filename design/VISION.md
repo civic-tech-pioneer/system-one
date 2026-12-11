@@ -56,7 +56,7 @@ of the collection: slick, modern and minimal, built from the shared UI kit of `.
 
 - Never a boundary: a judgment is content. It never approves a grant, an install or a consent.
 - Never a key in a mod: the host keeps it.
-- Never a host change: it runs on the host's accounts, grants and timers as they are.
+- Never a host change: it runs on the host's accounts and grants as they are.
 - Never one vendor's protocol as the interface: a model's own request format stays inside.
 - Never a statement in a person's name.
 
@@ -66,7 +66,7 @@ of the collection: slick, modern and minimal, built from the shared UI kit of `.
   (supports, opposes, unsettled), a score in [0, 1] and reasons out. Other interfaces join as
   stories need them.
 - Consumes from watane: the host account `judge` keyed by this mod (host TECHNICAL 19.4), call
-  grants (pkg TECHNICAL 4.5), durable timers (host 19.6), the scripted judge for previews (19.9).
+  grants (pkg TECHNICAL 4.5), and the scripted judge for previews (19.9).
 
 ## Order of work
 

@@ -36,7 +36,7 @@ committed before account send; a concurrent repeat while the first call is open 
 indefinitely so a delayed retry after a restart stays charge-once. The 256 judged calls per
 caller in a rolling 24-hour window count reservations; 32 open calls per caller count records
 without an outcome. State size is bounded by the host quota, and an exhausted quota is
-`over-budget`. These limits protect the participant's key (F-JDG-BUDGET-1, F-JDG-RECORD-1).
+`over-budget`. These limits protect the participant's key (F-JDG-5, F-JDG-6).
 
 The score is finite in [0, 1], absent only for `unsettled`, and reasons cite only this request's
 basis ids. The scripted fake returns the same defined cases as before, now in one call, and

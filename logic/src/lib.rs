@@ -20,6 +20,20 @@ const LAST_PROBLEM: &str = "last-problem";
 fn problem(cause: &str) {
     let _ = state::put(LAST_PROBLEM, cause.as_bytes());
 }
+fn account_cause(error: accounts::Error) -> String {
+    match error {
+        accounts::Error::NoAccount => "no-account".into(),
+        accounts::Error::NoApp => "no-app".into(),
+        accounts::Error::Failed(_) => "failed".into(),
+        accounts::Error::Destination => "destination".into(),
+        accounts::Error::ForbiddenHeader(_) => "forbidden-header".into(),
+        accounts::Error::TooLarge => "too-large".into(),
+        accounts::Error::ConsentRefused(_) => "consent-refused".into(),
+        accounts::Error::Gone => "gone".into(),
+        accounts::Error::Http(_) => "http".into(),
+        accounts::Error::Refused(_) => "host-refused".into(),
+    }
+}
 fn http_request(origin: &str, body: String) -> Result<HttpRequest, JudgeError> {
     let headers = Fields::from_list(&[("content-type".into(), b"application/json".to_vec())])
         .map_err(|_| JudgeError::JudgeUnavailable)?;
@@ -44,7 +58,7 @@ fn http_request(origin: &str, body: String) -> Result<HttpRequest, JudgeError> {
         .map_err(|_| JudgeError::JudgeUnavailable)?;
     Ok(request)
 }
-async fn read_response(response: Response, count: usize) -> Option<(f64, Vec<f64>)> {
+async fn read_response(response: Response, count: usize) -> Result<(f64, Vec<f64>), String> {
     let status = response.get_status_code() as u64;
     let (done_writer, done) = wit_future::new(|| Ok(()));
     drop(done_writer);
@@ -53,13 +67,16 @@ async fn read_response(response: Response, count: usize) -> Option<(f64, Vec<f64
     while let Some(byte) = stream.next().await {
         body.push(byte);
         if body.len() > jev::MAX_BODY {
-            return None;
+            return Err("the judge's answer was unreadable".into());
         }
     }
     if trailers.await.is_err() {
-        return None;
+        return Err("the judge's answer was unreadable".into());
     }
-    jev::read(status, &body, count)
+    if status != 200 {
+        return Err(format!("the judge answered {status}"));
+    }
+    jev::read(status, &body, count).ok_or_else(|| "the judge's answer was unreadable".into())
 }
 impl Engine for Jev {
     async fn judge(request: &Request) -> Result<Verdict, JudgeError> {
@@ -71,25 +88,27 @@ impl Engine for Jev {
                 Ok(sending) => sending,
                 Err(accounts::Error::Destination) => continue,
                 Err(error) => {
-                    problem(&format!("{error:?}"));
+                    let cause = account_cause(error);
+                    problem(&cause);
                     return Err(JudgeError::JudgeUnavailable);
                 }
             };
             let response = match sending.response.await {
                 Ok(response) => response,
                 Err(error) => {
-                    problem(&format!("{error:?}"));
+                    let cause = account_cause(error);
+                    problem(&cause);
                     return Err(JudgeError::JudgeUnavailable);
                 }
             };
             return match read_response(response, request.basis.len()).await {
-                Some((holds, items)) => Ok(jev::map(
+                Ok((holds, items)) => Ok(jev::map(
                     holds,
                     &items,
                     fields["basis"].as_array().expect("basis"),
                 )),
-                None => {
-                    problem("the judge's answer was unreadable");
+                Err(cause) => {
+                    problem(&cause);
                     Err(JudgeError::JudgeUnavailable)
                 }
             };
@@ -151,7 +170,7 @@ impl ActivityGuest for Mod {
     fn read() -> Result<Overview, ActivityError> {
         overview_for(
             &caller::identity().unwrap_or_default(),
-            &lifecycle::load(),
+            &lifecycle::load().unwrap_or_else(|_| json!({"rows":[]})),
             lifecycle::now_ms(),
             state::get(LAST_PROBLEM)
                 .ok()

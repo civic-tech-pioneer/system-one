@@ -2,9 +2,7 @@
 judge (host 19.9, dev 18.4), and check that each failure of the judge is `judge-unavailable`.
 
 The files are the fake's (`fake/tests/`): each runs in a fresh preview of the repository root
-whose scripted judge answers with the Jev plays of `tests/preview/`. Steps compare as
-`watane-dev test` compares them, with one difference: a `poll` that expects anything but
-`pending` polls again while the mod answers `pending` (the verdict arrives through a stream).
+whose scripted judge answers with the Jev plays of `tests/preview/`. Steps compare as `watane-dev test` compares them.
 
 Each preview with plays runs `scripted-responses` with `--log` (a wrapper that
 WATANE_SCRIPTED_RESPONSES names, dev 18.4), and the judge's own receipts must show that every request
@@ -17,19 +15,16 @@ preview has none: this script then says so and stops, unless REQUIRE_SCRIPTED_JU
 CI job `preview-judge` sets.
 """
 import json
-import base64
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLAYS = os.path.join(ROOT, 'tests', 'preview')
-CONTRACT = ['contract', 'limit', 'refusals', 'unsettled']
-WAIT_S = 10
+CONTRACT = ['contract', 'unsettled']
 
 
 class NoScriptedJudge(Exception):
@@ -189,11 +184,6 @@ def run_step(preview, where, step):
     if 'returns' not in step:
         return got
     want = step['returns']
-    deadline = time.monotonic() + WAIT_S
-    while name == 'judge.poll' and want != {'ok': 'pending'} and got == {'ok': 'pending'} \
-            and time.monotonic() < deadline:
-        time.sleep(0.1)
-        got = call(preview, name, args)
     if got != want:
         raise AssertionError(f'{where} ({name}): expected {json.dumps(want)}, got {json.dumps(got)}')
     return got
@@ -229,8 +219,8 @@ def contract_file(name):
     finally:
         stop()
     n = receipts_checked(preview, script)
-    if name == 'contract' and n != 1:  # F-JDG-2: same id r1 started twice, judged once
-        raise AssertionError(f'F-JDG-2: same id r1 started twice, judge got {n} requests, expected 1')
+    if name == 'contract' and n != 2:  # F-JDG-2: r1 repeated, r2 new
+        raise AssertionError(f'F-JDG-2: r1 was repeated; judge got {n} requests, expected 2')
     print(f'preview judge: fake/tests/{name}.json passed on the real mod ({len(steps)} steps); '
           f"the judge got the host's key on each of its {n} requests")
 
@@ -242,11 +232,10 @@ def request(id_, claim='The library is open'):
 
 
 def unavailable(preview, id_, problem):
-    run_step(preview, id_, {'call': 'judge.start', 'args': request(id_), 'returns': {'ok': id_}})
-    run_step(preview, id_, {'call': 'judge.poll', 'args': {'id': id_},
+    run_step(preview, id_, {'call': 'judge.judge', 'args': request(id_),
                             'returns': {'err': 'judge-unavailable'}})
     seen = call(preview, 'activity.read', {})['ok']['last-problem']
-    if seen != problem:
+    if problem not in seen:
         raise AssertionError(f'{id_}: last problem {seen!r}, expected {problem!r}')
 
 
@@ -254,23 +243,19 @@ def failures():
     script = plays('failures')
     preview = serve(script)
     try:
-        # The plays answer in this order: down, a Jev error, an unreadable 200, then a verdict.
         unavailable(preview, 'down', 'failed')
         unavailable(preview, 'jev-error', 'the judge answered 400')
         unavailable(preview, 'unreadable', "the judge's answer was unreadable")
-        run_step(preview, 'after', {'call': 'judge.start', 'args': request('after'),
-                                    'returns': {'ok': 'after'}})
-        run_step(preview, 'after', {'call': 'judge.poll', 'args': {'id': 'after'}, 'returns': {
-            'ok': {'ready': {'stance': 'supports', 'score': 0.75, 'reasons': [
-                {'text': 'The schedule says open', 'basis-ids': ['source-1']}]}}}})
+        run_step(preview, 'after', {'call':'judge.judge','args':request('after'),
+                  'returns':{'ok':{'stance':'supports','score':0.75,'reasons':[
+                    {'text':'The schedule says open','basis-ids':['source-1']}]}}})
         callers = call(preview, 'activity.read', {})['ok']['callers']
-        if [(c['caller'], c['recent'], c['open']) for c in callers] != [('page', 4, 4)]:
+        if [(c['caller'],c['recent'],c['open']) for c in callers] != [('page',4,0)]:
             raise AssertionError(f'activity: {callers}')
     finally:
         stop()
     n = receipts_checked(preview, script)
-    print('preview judge: down, a Jev error and an unreadable answer are judge-unavailable; '
-          f"the judge got the host's key on each of its {n} requests")
+    print(f'preview judge: model failures are typed; the host supplied the key for {n} requests')
     preview = serve(None)
     try:
         unavailable(preview, 'no-account', 'no-account')

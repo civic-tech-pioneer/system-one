@@ -5,11 +5,11 @@ cd "$(dirname "$0")"
 cmp logic/src/lifecycle.rs fake/logic/src/lifecycle.rs
 cmp wit/judge.wit fake/wit/judge.wit
 cargo fmt --manifest-path logic/Cargo.toml --check
-cargo clippy --manifest-path logic/Cargo.toml --target wasm32-wasip2 --all-targets -- -D warnings
+cargo clippy --manifest-path logic/Cargo.toml --target wasm32-wasip3 --all-targets -- -D warnings
 cargo fmt --manifest-path fake/logic/Cargo.toml --check
-cargo clippy --manifest-path fake/logic/Cargo.toml --target wasm32-wasip2 --all-targets -- -D warnings
+cargo clippy --manifest-path fake/logic/Cargo.toml --target wasm32-wasip3 --all-targets -- -D warnings
 cargo fmt --manifest-path tests/fixtures/consumer/logic/Cargo.toml --check
-cargo clippy --manifest-path tests/fixtures/consumer/logic/Cargo.toml --target wasm32-wasip2 --all-targets -- -D warnings
+cargo clippy --manifest-path tests/fixtures/consumer/logic/Cargo.toml --target wasm32-wasip3 --all-targets -- -D warnings
 python3 scripts/check-ui-kit-source.py
 python3 scripts/copy-ui-kit.py ui-src --check
 rm -rf ui-src/node_modules
