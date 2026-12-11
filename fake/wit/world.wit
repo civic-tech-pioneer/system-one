@@ -1,9 +1,6 @@
 package mods:system-one@0.1.0;
-
 world system-one {
-  import watane:host/state@0.1.0;
-  import watane:host/caller@0.1.0;
-  import watane:host/timers@0.1.0;
-  export watane:host/timer-sink@0.1.0;
+  import watane:host/state@0.2.0;
+  import watane:host/caller@0.2.0;
   export judge;
 }

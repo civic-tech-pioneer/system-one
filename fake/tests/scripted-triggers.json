@@ -1,24 +1,10 @@
 {
   "steps": [
     {
-      "call": "judge.start",
+      "call": "judge.judge",
       "args": {
         "request": {
-          "id": "unavailable",
-          "claim": "[[judge-unavailable]]",
-          "basis": [],
-          "context": null
-        }
-      },
-      "returns": {
-        "err": "judge-unavailable"
-      }
-    },
-    {
-      "call": "judge.start",
-      "args": {
-        "request": {
-          "id": "scripted-basis-refused",
+          "id": "a",
           "claim": "[[basis-refused]]",
           "basis": [
             {
@@ -33,6 +19,48 @@
       },
       "returns": {
         "err": "basis-refused"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "b",
+          "claim": "[[judge-unavailable]]",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "b",
+          "claim": "[[judge-unavailable]]",
+          "basis": [
+            {
+              "id": "source-1",
+              "text": "The schedule says open",
+              "bearing": "for",
+              "answered-by-asker": false
+            }
+          ],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
       }
     }
   ]

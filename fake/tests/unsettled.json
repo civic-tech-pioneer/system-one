@@ -1,40 +1,20 @@
 {
   "steps": [
     {
-      "call": "judge.start",
+      "call": "judge.judge",
       "args": {
         "request": {
           "id": "u",
-          "claim": "Unknown",
+          "claim": "A question",
           "basis": [],
           "context": null
         }
       },
       "returns": {
-        "ok": "u"
-      }
-    },
-    {
-      "call": "judge.poll",
-      "args": {
-        "id": "u"
-      },
-      "returns": {
-        "ok": "pending"
-      }
-    },
-    {
-      "call": "judge.poll",
-      "args": {
-        "id": "u"
-      },
-      "returns": {
         "ok": {
-          "ready": {
-            "stance": "unsettled",
-            "score": null,
-            "reasons": []
-          }
+          "stance": "unsettled",
+          "score": null,
+          "reasons": []
         }
       }
     }
