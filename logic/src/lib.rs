@@ -4,7 +4,7 @@ wit_bindgen::generate!({ path: "../wit", world: "system-one", generate_all });
 mod jev;
 mod lifecycle;
 
-use crate::lifecycle::Engine;
+use crate::lifecycle::{Attempt, Engine};
 use exports::mods::system_one::activity::{
     ActivityError, CallerActivity, Guest as ActivityGuest, Overview,
 };
@@ -20,7 +20,7 @@ const LAST_PROBLEM: &str = "last-problem";
 fn problem(cause: &str) {
     let _ = state::put(LAST_PROBLEM, cause.as_bytes());
 }
-fn account_cause(error: accounts::Error) -> String {
+fn account_cause(error: &accounts::Error) -> String {
     match error {
         accounts::Error::NoAccount => "no-account".into(),
         accounts::Error::NoApp => "no-app".into(),
@@ -32,6 +32,15 @@ fn account_cause(error: accounts::Error) -> String {
         accounts::Error::Gone => "gone".into(),
         accounts::Error::Http(_) => "http".into(),
         accounts::Error::Refused(_) => "host-refused".into(),
+    }
+}
+fn account_error(cause: &str) -> JudgeError {
+    match cause {
+        "no-account" => JudgeError::NoAccount,
+        "no-app" => JudgeError::NoApp,
+        "consent-refused" => JudgeError::ConsentRefused,
+        "destination" => JudgeError::Destination,
+        _ => JudgeError::JudgeUnavailable,
     }
 }
 fn http_request(origin: &str, body: String) -> Result<HttpRequest, JudgeError> {
@@ -79,29 +88,44 @@ async fn read_response(response: Response, count: usize) -> Result<(f64, Vec<f64
     jev::read(status, &body, count).ok_or_else(|| "the judge's answer was unreadable".into())
 }
 impl Engine for Jev {
-    async fn judge(request: &Request) -> Result<Verdict, JudgeError> {
-        let fields = lifecycle::fingerprint(request);
+    async fn judge(request: &Request) -> Attempt {
+        let fields = lifecycle::fields(request);
         let body = jev::request(&fields);
         for origin in jev::ORIGINS {
-            let http = http_request(origin, body.clone())?;
+            let http = match http_request(origin, body.clone()) {
+                Ok(http) => http,
+                Err(e) => return Attempt::Unsent(e),
+            };
             let sending = match accounts::send("judge", http) {
                 Ok(sending) => sending,
                 Err(accounts::Error::Destination) => continue,
                 Err(error) => {
-                    let cause = account_cause(error);
+                    let cause = account_cause(&error);
                     problem(&cause);
-                    return Err(JudgeError::JudgeUnavailable);
+                    return Attempt::Unsent(account_error(&cause));
                 }
             };
             let response = match sending.response.await {
                 Ok(response) => response,
                 Err(error) => {
-                    let cause = account_cause(error);
+                    let cause = account_cause(&error);
                     problem(&cause);
-                    return Err(JudgeError::JudgeUnavailable);
+                    return if matches!(
+                        error,
+                        accounts::Error::NoAccount
+                            | accounts::Error::NoApp
+                            | accounts::Error::ConsentRefused(_)
+                            | accounts::Error::Destination
+                            | accounts::Error::ForbiddenHeader(_)
+                            | accounts::Error::TooLarge
+                    ) {
+                        Attempt::Unsent(account_error(&cause))
+                    } else {
+                        Attempt::Sent(Err(JudgeError::JudgeUnavailable))
+                    };
                 }
             };
-            return match read_response(response, request.basis.len()).await {
+            return Attempt::Sent(match read_response(response, request.basis.len()).await {
                 Ok((holds, items)) => Ok(jev::map(
                     holds,
                     &items,
@@ -111,10 +135,10 @@ impl Engine for Jev {
                     problem(&cause);
                     Err(JudgeError::JudgeUnavailable)
                 }
-            };
+            });
         }
         problem("no judge origin of this mod matches the entered one");
-        Err(JudgeError::JudgeUnavailable)
+        Attempt::Unsent(JudgeError::Destination)
     }
 }
 impl Guest for Mod {
@@ -141,10 +165,10 @@ fn activity_of(data: &Value, now: u64) -> Vec<CallerActivity> {
             }
         };
         let c = &mut callers[index];
-        if at.saturating_add(lifecycle::RETENTION_MS) > now {
+        if at.saturating_add(lifecycle::DAY_MS) > now {
             c.recent += 1;
         }
-        if row.get("outcome").is_none() && at.saturating_add(lifecycle::RETENTION_MS) > now {
+        if row.get("outcome").is_none() {
             c.open += 1;
         }
         c.last_at = c.last_at.max(at);
@@ -170,7 +194,7 @@ impl ActivityGuest for Mod {
     fn read() -> Result<Overview, ActivityError> {
         overview_for(
             &caller::identity().unwrap_or_default(),
-            &lifecycle::load().unwrap_or_else(|_| json!({"rows":[]})),
+            &lifecycle::activity_rows().unwrap_or_else(|_| json!({"rows":[]})),
             lifecycle::now_ms(),
             state::get(LAST_PROBLEM)
                 .ok()

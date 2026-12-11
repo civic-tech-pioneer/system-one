@@ -5,18 +5,37 @@ use crate::exports::mods::system_one::judge::{
 use crate::watane::host::refusal::Code;
 use crate::watane::host::state::StateError;
 use crate::watane::host::{caller, state};
+use ed25519_compact::sha512::Hash;
 use serde_json::{Value, json};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const KEY: &str = "judge-requests-v2";
-pub const RETENTION_MS: u64 = 86_400_000;
+const REGISTRY: &str = "judge-callers-v3";
+const CALLER_CAP: usize = 4_030_000; // Below the host's 4 MiB value limit.
+pub const DAY_MS: u64 = 86_400_000;
+pub const RETENTION_MS: u64 = 30 * DAY_MS;
 const MAX_OPEN: usize = 32;
 const MAX_PER_DAY: usize = 256;
 
+pub enum Attempt {
+    Sent(Result<Verdict, JudgeError>),
+    Unsent(JudgeError),
+}
 pub trait Engine {
-    async fn judge(request: &Request) -> Result<Verdict, JudgeError>;
+    async fn judge(request: &Request) -> Attempt;
 }
 
+fn digest(bytes: &[u8]) -> String {
+    Hash::hash(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+fn key(who: &str) -> String {
+    format!("judge-caller-v3-{}", digest(who.as_bytes()))
+}
+fn request_key(id: &str) -> String {
+    digest(id.as_bytes())
+}
 fn decode(bytes: Option<Vec<u8>>) -> Result<Value, JudgeError> {
     match bytes {
         None => Ok(json!({"rows": []})),
@@ -30,8 +49,8 @@ fn decode(bytes: Option<Vec<u8>>) -> Result<Value, JudgeError> {
         }
     }
 }
-pub fn load() -> Result<Value, JudgeError> {
-    decode(state::get(KEY).map_err(|_| JudgeError::JudgeUnavailable)?)
+fn load_key(key: &str) -> Result<Value, JudgeError> {
+    decode(state::get(key).map_err(|_| JudgeError::JudgeUnavailable)?)
 }
 fn state_error(error: StateError) -> JudgeError {
     match error {
@@ -40,8 +59,12 @@ fn state_error(error: StateError) -> JudgeError {
         StateError::Refused(_) => JudgeError::JudgeUnavailable,
     }
 }
-fn save(data: &Value) -> Result<(), JudgeError> {
-    state::put(KEY, &serde_json::to_vec(data).expect("state JSON")).map_err(state_error)?;
+fn save(key: &str, data: &Value) -> Result<(), JudgeError> {
+    let bytes = serde_json::to_vec(data).expect("state JSON");
+    if bytes.len() > CALLER_CAP {
+        return Err(JudgeError::OverBudget);
+    }
+    state::put(key, &bytes).map_err(state_error)?;
     state::commit().map_err(state_error)
 }
 pub fn now_ms() -> u64 {
@@ -57,8 +80,11 @@ fn bearing(b: &Bearing) -> &'static str {
         Bearing::Context => "context",
     }
 }
-pub fn fingerprint(r: &Request) -> Value {
-    json!({"claim": r.claim, "basis": r.basis.iter().map(|b| json!({"id":b.id,"text":b.text,"bearing":bearing(&b.bearing),"answered":b.answered_by_asker})).collect::<Vec<_>>(), "context":r.context})
+pub fn fields(r: &Request) -> Value {
+    json!({"claim":r.claim,"basis":r.basis.iter().map(|b| json!({"id":b.id,"text":b.text,"bearing":bearing(&b.bearing),"answered":b.answered_by_asker})).collect::<Vec<_>>(),"context":r.context})
+}
+pub fn fingerprint(r: &Request) -> String {
+    digest(&serde_json::to_vec(&fields(r)).expect("request JSON"))
 }
 pub fn valid(r: &Request) -> bool {
     let mut ids = Vec::new();
@@ -89,7 +115,7 @@ fn stance_text(s: &Stance) -> &'static str {
     }
 }
 pub fn verdict_json(v: &Verdict) -> Value {
-    json!({"stance": stance_text(&v.stance), "score": v.score, "reasons": v.reasons.iter().map(|r| json!({"text":r.text,"basis-ids":r.basis_ids})).collect::<Vec<_>>()})
+    json!({"stance":stance_text(&v.stance),"score":v.score,"reasons":v.reasons.iter().map(|r| json!({"text":r.text,"basis-ids":r.basis_ids})).collect::<Vec<_>>()})
 }
 fn verdict_from_json(v: &Value) -> Verdict {
     Verdict {
@@ -120,45 +146,120 @@ fn error_text(e: &JudgeError) -> &'static str {
         JudgeError::OverBudget => "over-budget",
         JudgeError::BasisRefused => "basis-refused",
         JudgeError::JudgeUnavailable => "judge-unavailable",
+        JudgeError::NoAccount => "no-account",
+        JudgeError::NoApp => "no-app",
+        JudgeError::ConsentRefused => "consent-refused",
+        JudgeError::Destination => "destination",
     }
 }
 fn error_from_text(s: &str) -> JudgeError {
     match s {
         "over-budget" => JudgeError::OverBudget,
         "basis-refused" => JudgeError::BasisRefused,
+        "no-account" => JudgeError::NoAccount,
+        "no-app" => JudgeError::NoApp,
+        "consent-refused" => JudgeError::ConsentRefused,
+        "destination" => JudgeError::Destination,
         _ => JudgeError::JudgeUnavailable,
     }
 }
-fn existing(data: &Value, who: &str, id: &str) -> Option<usize> {
+fn existing(data: &Value, id: &str) -> Option<usize> {
     data["rows"]
         .as_array()?
         .iter()
-        .position(|row| row["caller"] == who && row["id"] == id)
+        .position(|row| row["key"] == id)
 }
-fn over_budget(data: &Value, who: &str, now: u64) -> bool {
+fn prune(data: &mut Value, now: u64) {
+    data["rows"].as_array_mut().expect("rows").retain(|r| {
+        r["result-at"]
+            .as_u64()
+            .is_none_or(|at| at.saturating_add(RETENTION_MS) > now)
+    });
+}
+fn over_budget(data: &Value, now: u64) -> bool {
     let rows = data["rows"].as_array().expect("rows");
-    let recent = rows
-        .iter()
+    rows.iter()
         .filter(|r| {
-            r["caller"] == who
-                && r["at"]
-                    .as_u64()
-                    .is_some_and(|at| at.saturating_add(RETENTION_MS) > now)
+            r["at"]
+                .as_u64()
+                .is_some_and(|at| at.saturating_add(DAY_MS) > now)
         })
-        .collect::<Vec<_>>();
-    recent.len() >= MAX_PER_DAY
-        || recent.iter().filter(|r| r["outcome"].is_null()).count() >= MAX_OPEN
+        .count()
+        >= MAX_PER_DAY
+        || rows.iter().filter(|r| r["outcome"].is_null()).count() >= MAX_OPEN
+}
+fn reserve_bytes(request: &Request) -> usize {
+    // Either Jev or the fake can cite each supplied basis item once. Serialize the
+    // longest possible answer using the actual strings, including JSON escaping.
+    let reasons = request
+        .basis
+        .iter()
+        .map(|b| Reason {
+            text: b.text.clone(),
+            basis_ids: vec![b.id.clone()],
+        })
+        .collect();
+    let worst = Verdict {
+        stance: Stance::Supports,
+        score: Some(1.0),
+        reasons,
+    };
+    serde_json::to_vec(&verdict_json(&worst))
+        .expect("verdict JSON")
+        .len()
+        + 512
+}
+fn register(who: &str) {
+    // The page's aggregate is telemetry only. A full registry must not block a caller.
+    if let Ok(Some(bytes)) = state::get(REGISTRY) {
+        if let Ok(mut callers) = serde_json::from_slice::<Vec<String>>(&bytes)
+            && !callers.iter().any(|c| c == who)
+        {
+            callers.push(who.to_owned());
+            if let Ok(bytes) = serde_json::to_vec(&callers)
+                && bytes.len() < CALLER_CAP
+                && state::put(REGISTRY, &bytes).is_ok()
+            {
+                let _ = state::commit();
+            }
+        }
+    } else if let Ok(bytes) = serde_json::to_vec(&vec![who])
+        && state::put(REGISTRY, &bytes).is_ok()
+    {
+        let _ = state::commit();
+    }
+}
+#[allow(dead_code)] // The real mod exports activity; the byte-identical fake does not.
+pub fn activity_rows() -> Result<Value, JudgeError> {
+    let callers = state::get(REGISTRY)
+        .map_err(|_| JudgeError::JudgeUnavailable)?
+        .and_then(|b| serde_json::from_slice::<Vec<String>>(&b).ok())
+        .unwrap_or_default();
+    let mut rows = Vec::new();
+    for who in callers {
+        if let Ok(data) = load_key(&key(&who)) {
+            for mut row in data["rows"].as_array().into_iter().flatten().cloned() {
+                row["caller"] = json!(who);
+                rows.push(row);
+            }
+        }
+    }
+    Ok(json!({"rows":rows}))
 }
 pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
     if !valid(&request) {
         return Err(JudgeError::BasisRefused);
     }
     let who = caller::identity().map_err(|_| JudgeError::JudgeUnavailable)?;
-    let mut data = load()?;
+    let state_key = key(&who);
+    let id = request_key(&request.id);
     let fp = fingerprint(&request);
-    if let Some(i) = existing(&data, &who, &request.id) {
+    let now = now_ms();
+    let mut data = load_key(&state_key)?;
+    prune(&mut data, now);
+    if let Some(i) = existing(&data, &id) {
         let row = &data["rows"][i];
-        if row["request"] != fp {
+        if row["fingerprint"] != fp {
             return Err(JudgeError::BasisRefused);
         }
         return if let Some(outcome) = row.get("outcome") {
@@ -171,29 +272,54 @@ pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
             Err(JudgeError::JudgeUnavailable)
         };
     }
-    let now = now_ms();
-    if over_budget(&data, &who, now) {
+    if over_budget(&data, now) {
         return Err(JudgeError::OverBudget);
     }
-    data["rows"]
-        .as_array_mut()
+    let charge = reserve_bytes(&request) + 320;
+    let used: usize = data["rows"]
+        .as_array()
         .expect("rows")
-        .push(json!({"caller":who,"id":request.id,"request":fp,"at":now}));
-    save(&data)?; // Reserve durably before any spend or await.
-    let outcome = E::judge(&request).await;
-    // A different caller may commit the shared state key while Jev runs. A conflict drops
-    // this transaction; reread the committed record and retry without sending to Jev again.
+        .iter()
+        .map(|r| r["charge"].as_u64().unwrap_or(0) as usize)
+        .sum();
+    if used.saturating_add(charge) > CALLER_CAP {
+        return Err(JudgeError::OverBudget);
+    }
+    data["rows"].as_array_mut().expect("rows").push(
+        json!({"key":id,"fingerprint":fp,"at":now,"pad":" ".repeat(reserve_bytes(&request)),"charge":charge}),
+    );
+    save(&state_key, &data)?; // Reserve worst-case outcome room before any send.
+    register(&who);
+    let attempt = E::judge(&request).await;
     for _ in 0..16 {
-        let mut data = load()?;
-        let Some(i) = existing(&data, &who, &request.id) else {
+        let mut data = load_key(&state_key)?;
+        let Some(i) = existing(&data, &id) else {
             return Err(JudgeError::JudgeUnavailable);
         };
-        data["rows"][i]["outcome"] = match &outcome {
-            Ok(v) => json!({"ok":verdict_json(v)}),
-            Err(e) => json!({"err":error_text(e)}),
-        };
-        match save(&data) {
-            Ok(()) => return outcome,
+        match &attempt {
+            Attempt::Unsent(_) => {
+                data["rows"].as_array_mut().expect("rows").remove(i);
+            }
+            Attempt::Sent(outcome) => {
+                let reserved = serde_json::to_vec(&data).expect("state JSON").len();
+                data["rows"][i].as_object_mut().expect("row").remove("pad");
+                data["rows"][i]["result-at"] = json!(now_ms());
+                data["rows"][i]["outcome"] = match outcome {
+                    Ok(v) => json!({"ok":verdict_json(v)}),
+                    Err(e) => json!({"err":error_text(e)}),
+                };
+                if serde_json::to_vec(&data).expect("state JSON").len() > reserved {
+                    return Err(JudgeError::JudgeUnavailable); // impossible for either bounded engine
+                }
+            }
+        }
+        match save(&state_key, &data) {
+            Ok(()) => {
+                return match attempt {
+                    Attempt::Sent(outcome) => outcome,
+                    Attempt::Unsent(e) => Err(e),
+                };
+            }
             Err(JudgeError::JudgeUnavailable) => continue,
             Err(error) => return Err(error),
         }
@@ -206,7 +332,6 @@ mod tests {
     use super::*;
     #[test]
     fn f_jdg_6_ac2_corrupt_state_fails_closed_before_spend() {
-        // F-JDG-6: an unreadable record cannot be treated as a fresh key.
         assert!(decode(Some(b"not json".to_vec())).is_err());
         assert!(decode(Some(b"{}".to_vec())).is_err());
         assert!(decode(None).is_ok());
@@ -229,27 +354,42 @@ mod tests {
         let first = fingerprint(&r);
         r.basis[0].answered_by_asker = true;
         assert_ne!(fingerprint(&r), first);
+        assert!(!fingerprint(&r).contains("Evidence"));
         r.basis[0].id = "".into();
         assert!(!valid(&r));
     }
     #[test]
+    fn f_jdg_2_retains_result_for_30_days_after_outcome() {
+        let at = 5 * DAY_MS;
+        let mut data = json!({"rows":[{"result-at":at,"outcome":{"err":"judge-unavailable"}}]});
+        prune(&mut data, at + RETENTION_MS - 1);
+        assert_eq!(data["rows"].as_array().unwrap().len(), 1);
+        prune(&mut data, at + RETENTION_MS);
+        assert!(data["rows"].as_array().unwrap().is_empty());
+    }
+    #[test]
+    fn f_jdg_5_callers_have_distinct_state_shares() {
+        assert_ne!(key("page"), key("agent:one"));
+        assert_eq!(key("page").len(), key("agent:one").len());
+    }
+    #[test]
     fn ac3_budgets_are_per_caller_and_rolling_day() {
-        // F-JDG-5: both budgets are per caller and the judged window rolls.
-        let now = 10 * RETENTION_MS;
-        let mut data = json!({"rows": (0..255).map(|_| json!({"caller":"a","at":now-1,"outcome":{"ok":{}}})).collect::<Vec<_>>()});
-        assert!(!over_budget(&data, "a", now));
+        let now = 10 * DAY_MS;
+        let mut data = json!({"rows":(0..255).map(|_| json!({"at":now-1,"outcome":{"ok":{}}})).collect::<Vec<_>>()});
+        assert!(!over_budget(&data, now));
         data["rows"]
             .as_array_mut()
             .unwrap()
-            .push(json!({"caller":"a","at":now-1}));
-        assert!(over_budget(&data, "a", now));
-        assert!(!over_budget(&data, "b", now));
+            .push(json!({"at":now-1}));
+        assert!(over_budget(&data, now));
+        data["rows"] = json!((0..32).map(|_| json!({"at":now-1})).collect::<Vec<_>>());
+        assert!(over_budget(&data, now));
+        assert!(over_budget(&data, now + DAY_MS));
         data["rows"] = json!(
             (0..32)
-                .map(|_| json!({"caller":"a","at":now-1}))
+                .map(|_| json!({"at":now-1,"outcome":{"ok":{}}}))
                 .collect::<Vec<_>>()
         );
-        assert!(over_budget(&data, "a", now));
-        assert!(!over_budget(&data, "a", now + RETENTION_MS));
+        assert!(!over_budget(&data, now + DAY_MS));
     }
 }

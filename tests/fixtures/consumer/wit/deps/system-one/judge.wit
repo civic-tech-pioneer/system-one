@@ -10,6 +10,6 @@ interface judge {
   enum stance { supports, opposes, unsettled }
   record reason { text: string, basis-ids: list<string> }
   record verdict { stance: stance, score: option<f32>, reasons: list<reason> }
-  enum judge-error { over-budget, basis-refused, judge-unavailable }
+  enum judge-error { over-budget, basis-refused, judge-unavailable, no-account, no-app, consent-refused, destination }
   judge: async func(request: request) -> result<verdict, judge-error>;
 }

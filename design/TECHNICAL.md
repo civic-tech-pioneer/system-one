@@ -14,7 +14,7 @@ interface judge {
   enum stance { supports, opposes, unsettled }
   record reason { text: string, basis-ids: list<string> }
   record verdict { stance: stance, score: option<f32>, reasons: list<reason> }
-  enum judge-error { over-budget, basis-refused, judge-unavailable }
+  enum judge-error { over-budget, basis-refused, judge-unavailable, no-account, no-app, consent-refused, destination }
   judge: async func(request: request) -> result<verdict, judge-error>;
 }
 ```
@@ -27,17 +27,18 @@ claim at most 1000 bytes, at most 32 unique, nonempty basis items, text at most 
 context at most 2000 bytes. Invalid input and reuse of the same caller/key with changed fields
 return `basis-refused`.
 
-The mod's own state holds a record per `caller.identity` and key, with a fingerprint of all
-request fields and the eventual outcome. A repeat with identical fields returns the recorded
-outcome, including a model failure, without calling Jev or charging budget. The reservation is
-committed before account send; a state conflict before send refuses without spending, and a
-conflict after the answer retries persisting that outcome without another send; a concurrent repeat while the first call is open returns
-`judge-unavailable` and may retry. A cancelled call whose reservation has no outcome is also
-`judge-unavailable` on retry: it cannot safely spend again. A successful result is retained
-indefinitely so a delayed retry after a restart stays charge-once. The 256 judged calls per
-caller in a rolling 24-hour window count reservations; 32 open calls per caller count records
-without an outcome. State size is bounded by the host quota, and an exhausted quota is
-`over-budget`. These limits protect the participant's key (F-JDG-5, F-JDG-6).
+The mod's state holds one capped value per `caller.identity`, with a hashed request key,
+fingerprint of the request fields, reservation metadata, and the outcome. It never keeps the
+claim, basis or context. A repeat with identical fields returns the recorded outcome, including
+a model failure, without calling Jev or charging budget. The reservation commits before an
+account send and secures space for the largest possible outcome. A conflict before send refuses
+without spending; after a response it retries saving the outcome without another send. A
+concurrent repeat while the first call is open returns `judge-unavailable`. A cancelled call
+whose reservation has no outcome also returns `judge-unavailable` on retry because it cannot
+safely spend again. A result stays for 30 days after its outcome, then may be removed; a later
+repeat is judged and charged again. The 256 calls in a rolling 24-hour window count sent
+reservations; 32 open calls per caller count records without an outcome. Unsent attempts release
+their reservations. A full caller share returns `over-budget` before send (F-JDG-5, F-JDG-6).
 
 The score is finite in [0, 1], absent only for `unsettled`, and reasons cite only this request's
 basis ids. The scripted fake returns the same defined cases as before, now in one call, and
@@ -59,8 +60,7 @@ with the `jev-latest` model, the claim, optional context, and typed basis in `st
 `holds` noul question and one `item_<k>` noul question per basis item. The response is at most
 64 KiB and must be HTTP 200 JSON with a finite [0, 1] `answers.<question>.noul` for every
 question. `holds >= 0.65` supports, `<= 0.35` opposes, otherwise unsettled. Supports cite basis
-items with `item_<k> > 0.5`; opposes cite those with `< 0.5`, in basis order. Network, account,
-non-200 and unreadable responses are `judge-unavailable` and recorded. The page-only `activity`
+items with `item_<k> > 0.5`; opposes cite those with `< 0.5`, in basis order. Account failures before any Jev send release the reservation and return their typed cause (`no-account`, `no-app`, `consent-refused`, or `destination`); a later retry can send. Network, non-200 and unreadable responses after send are `judge-unavailable` and recorded. The page-only `activity`
 interface reports caller counts, last call and last failure cause, without content; only `page`
 may read it (F-SEE-1).
 
@@ -75,13 +75,19 @@ may read it (F-SEE-1).
 ## 4. Boundaries
 
 - **Who may ask.** The host enforces the `Call` grant before entering `judge`. The provider
-  keys records by `caller.identity` and request key (`logic/src/lifecycle.rs`), so one caller
-  cannot read or replay another's outcome. It retains records to preserve charge-once retries.
+  keys records by `caller.identity` and hashed request key (`logic/src/lifecycle.rs`), so one
+  caller cannot read or replay another's outcome. It retains outcomes for 30 days.
+  R1.1: A granted caller can fill its share; the full share refuses `over-budget` before send.
 - **The key.** The host keeps account `judge`. The real mod uses account-bound HTTPS and
   imports nothing that reads a credential (`logic/src/jev.rs`, `logic/src/lib.rs`, `wit/`,
   `mod.toml`).
+  R1.5: Watane is assumed to give the mod an empty environment and no preopened folders.
 - **Who spends the key.** Per caller, at most 32 open calls and 256 judged calls in 24 hours.
-  A committed reservation precedes account send; repeated calls with the same caller and key
-  do not send again (`logic/src/lifecycle.rs`).
+  A committed reservation precedes account send; a repeat with the same caller and key does
+  not send again (`logic/src/lifecycle.rs`).
+  R1.2: Another caller's steady commits can exhaust 16 outcome-save retries.
+  R1.3: Concurrent different keys for one caller can each pass the budget check.
+  R1.4: Each `agent:<name>` identity receives its own 256-in-24-hours budget.
 - **The page's view.** `activity` is page-only and returns no claim, basis, request key or
   verdict (`logic/src/lib.rs`, `wit/activity.wit`).
+  The aggregate is not protected against suppression when its registry is full.
