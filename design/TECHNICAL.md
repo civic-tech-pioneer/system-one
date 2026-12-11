@@ -92,10 +92,12 @@ may read it (F-SEE-1).
   R1.3: Concurrent different keys for one caller can each pass the budget check.
   R1.4: Each `agent:<name>` identity receives its own 256-in-24-hours budget.
   R2.1: The mod-wide 256 MiB state quota can be filled by many caller identities, including `agent:<name>` identities.
+  R4.2: About 64 caller identities holding 4 MiB shares can fill that quota; a granted caller may then receive `over-budget`.
   R2.2: The unsent/sent split assumes watane 0.2.0 response errors after a send are only `Gone` or `Failed`.
   R3.1: Near-maximal requests may fill one caller's share before it reaches 256 newly judged calls in a day.
   R3.2: An oversized argument can trap the shared instance before this mod validates it; the host must cap lifted arguments.
   R3.3: Several caller identities with 32 maximal calls each in flight may approach the shared 64 MiB instance limit.
+  R4.1: Loading and saving a full 4 MiB caller share can transiently hold about 12–16 MiB per call.
 - **The page's view.** `activity` is page-only and returns no claim, basis, request key or
   verdict (`logic/src/lib.rs`, `wit/activity.wit`).
   The aggregate is not protected against suppression when its registry is full.
