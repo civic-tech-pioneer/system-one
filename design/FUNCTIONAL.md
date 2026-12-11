@@ -20,12 +20,12 @@ What the mod does, for people and for other mods. Below `VISION.md`, above `TECH
 
 ## For a mod that asks
 
-- **F-JDG-1** A granted mod asks for a judgment of a claim on a basis it gives, and gets a
-  request id at once. It reads the verdict later with that id, for example from its own timer
-  while its page is closed.
-- **F-JDG-2** Asking again with the same request id judges once.
+- **F-JDG-1** A granted mod asks for a judgment of a claim on a basis it gives, with a request key it chose, and gets the verdict, score and reasons as the result of that one awaited call. The caller needs no poll or timer.
+- **F-JDG-2** Asking again with the same caller and request key returns the recorded result without judging or spending the key again, even after watane restarts. Changed fields under that key are refused.
 - **F-JDG-3** Every refusal names its cause; a refusal by the host (no grant, mod absent) is
   passed through as the host's, never hidden.
+- **F-JDG-BUDGET-1** Each caller has at most 32 open judge calls and 256 newly judged requests in 24 hours.
+- **F-JDG-RECORD-1** A result, including a model failure, is recorded by caller and request key in this mod’s state before it is returned.
 - **F-JDG-4** A verdict is advice: the asking mod shows it in its own agent voice and never uses
   it to approve anything.
 
