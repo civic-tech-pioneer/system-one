@@ -4,7 +4,7 @@ wit_bindgen::generate!({ path: "../wit", world: "system-one", generate_all });
 mod jev;
 mod lifecycle;
 
-use crate::lifecycle::{Attempt, Engine};
+use crate::lifecycle::{Attempt, Engine, LAST_PROBLEM};
 use exports::mods::system_one::activity::{
     ActivityError, CallerActivity, Guest as ActivityGuest, Overview,
 };
@@ -16,7 +16,6 @@ use wit_bindgen::rt::async_support::spawn_local;
 
 struct Mod;
 struct Jev;
-const LAST_PROBLEM: &str = "last-problem";
 fn problem(cause: &str) {
     let _ = state::put(LAST_PROBLEM, cause.as_bytes());
 }
@@ -126,11 +125,12 @@ impl Engine for Jev {
                 }
             };
             return Attempt::Sent(match read_response(response, request.basis.len()).await {
-                Ok((holds, items)) => Ok(jev::map(
-                    holds,
-                    &items,
-                    fields["basis"].as_array().expect("basis"),
-                )),
+                Ok((holds, items)) => {
+                    let verdict =
+                        jev::map(holds, &items, fields["basis"].as_array().expect("basis"));
+                    let _ = state::delete(LAST_PROBLEM);
+                    Ok(verdict)
+                }
                 Err(cause) => {
                     problem(&cause);
                     Err(JudgeError::JudgeUnavailable)
@@ -143,11 +143,7 @@ impl Engine for Jev {
 }
 impl Guest for Mod {
     async fn judge(request: Request) -> Result<Verdict, JudgeError> {
-        let result = lifecycle::judge::<Jev>(request).await;
-        if result.is_ok() {
-            let _ = state::delete(LAST_PROBLEM);
-        }
-        result
+        lifecycle::judge::<Jev>(request).await
     }
 }
 fn activity_of(data: &Value) -> Vec<CallerActivity> {

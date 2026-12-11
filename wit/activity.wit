@@ -10,12 +10,13 @@ interface activity {
     recent: u32,
     /// Requests without an outcome that started in the last 24 hours.
     open: u32,
-    /// Its last start, in ms since the Unix epoch.
+    /// Its last start within 24 hours, in ms since the Unix epoch; else 0.
     last-at: u64,
   }
   record overview {
     callers: list<caller-activity>,
-    /// The last account or judge failure cause, without request content.
+    /// The last account or judge failure cause, or `share-full` when a caller's share is full;
+    /// without request content.
     last-problem: option<string>,
   }
   enum activity-error { not-page }
