@@ -30,7 +30,8 @@ return `basis-refused`.
 The mod's own state holds a record per `caller.identity` and key, with a fingerprint of all
 request fields and the eventual outcome. A repeat with identical fields returns the recorded
 outcome, including a model failure, without calling Jev or charging budget. The reservation is
-committed before account send; a concurrent repeat while the first call is open returns
+committed before account send; a state conflict before send refuses without spending, and a
+conflict after the answer retries persisting that outcome without another send; a concurrent repeat while the first call is open returns
 `judge-unavailable` and may retry. A cancelled call whose reservation has no outcome is also
 `judge-unavailable` on retry: it cannot safely spend again. A successful result is retained
 indefinitely so a delayed retry after a restart stays charge-once. The 256 judged calls per

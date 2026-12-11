@@ -2,6 +2,8 @@
 use crate::exports::mods::system_one::judge::{
     Bearing, JudgeError, Reason, Request, Stance, Verdict,
 };
+use crate::watane::host::refusal::Code;
+use crate::watane::host::state::StateError;
 use crate::watane::host::{caller, state};
 use serde_json::{Value, json};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -31,10 +33,16 @@ fn decode(bytes: Option<Vec<u8>>) -> Result<Value, JudgeError> {
 pub fn load() -> Result<Value, JudgeError> {
     decode(state::get(KEY).map_err(|_| JudgeError::JudgeUnavailable)?)
 }
+fn state_error(error: StateError) -> JudgeError {
+    match error {
+        StateError::Conflict => JudgeError::JudgeUnavailable,
+        StateError::Refused(Code::LimitStateSize | Code::LimitStateQuota) => JudgeError::OverBudget,
+        StateError::Refused(_) => JudgeError::JudgeUnavailable,
+    }
+}
 fn save(data: &Value) -> Result<(), JudgeError> {
-    state::put(KEY, &serde_json::to_vec(data).expect("state JSON"))
-        .map_err(|_| JudgeError::OverBudget)?;
-    state::commit().map_err(|_| JudgeError::OverBudget)
+    state::put(KEY, &serde_json::to_vec(data).expect("state JSON")).map_err(state_error)?;
+    state::commit().map_err(state_error)
 }
 pub fn now_ms() -> u64 {
     SystemTime::now()
@@ -173,15 +181,24 @@ pub async fn judge<E: Engine>(request: Request) -> Result<Verdict, JudgeError> {
         .push(json!({"caller":who,"id":request.id,"request":fp,"at":now}));
     save(&data)?; // Reserve durably before any spend or await.
     let outcome = E::judge(&request).await;
-    let mut data = load()?;
-    if let Some(i) = existing(&data, &who, &request.id) {
+    // A different caller may commit the shared state key while Jev runs. A conflict drops
+    // this transaction; reread the committed record and retry without sending to Jev again.
+    for _ in 0..16 {
+        let mut data = load()?;
+        let Some(i) = existing(&data, &who, &request.id) else {
+            return Err(JudgeError::JudgeUnavailable);
+        };
         data["rows"][i]["outcome"] = match &outcome {
             Ok(v) => json!({"ok":verdict_json(v)}),
             Err(e) => json!({"err":error_text(e)}),
         };
-        save(&data)?;
+        match save(&data) {
+            Ok(()) => return outcome,
+            Err(JudgeError::JudgeUnavailable) => continue,
+            Err(error) => return Err(error),
+        }
     }
-    outcome
+    Err(JudgeError::JudgeUnavailable)
 }
 
 #[cfg(test)]
