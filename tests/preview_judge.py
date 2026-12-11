@@ -1,5 +1,5 @@
 """Run C8's contract files on the real System One mod in a preview against watane's scripted
-judge (host 19.9, dev 18.4), and check that each failure of the judge is `judge-unavailable`.
+judge (host 19.9, dev 18.4), and check the typed account cause and recorded model failures.
 
 The files are the fake's (`fake/tests/`): each runs in a fresh preview of the repository root
 whose scripted judge answers with the Jev plays of `tests/preview/`. Steps compare as `watane-dev test` compares them.
@@ -258,10 +258,27 @@ def failures():
     print(f'preview judge: model failures are typed; the host supplied the key for {n} requests')
     preview = serve(None)
     try:
-        unavailable(preview, 'no-account', 'no-account')
+        run_step(preview, 'no-account', {'call': 'judge.judge', 'args': request('no-account'), 'returns': {'err': 'no-account'}})
+        seen = call(preview, 'activity.read', {})['ok']['last-problem']
+        if 'no-account' not in seen: raise AssertionError(f'no-account: last problem {seen!r}')
     finally:
         stop()
-    print('preview judge: no account is judge-unavailable')
+    # F-JDG-3: entering the account later lets the same request key reach Jev once.
+    script = plays('contract')
+    preview = serve(script)
+    try:
+        expected = {'call': 'judge.judge', 'args': request('no-account'),
+                    'returns': {'ok': {'stance': 'supports', 'score': 0.75,
+                                       'reasons': [{'text': 'The schedule says open',
+                                                    'basis-ids': ['source-1']}]}}}
+        run_step(preview, 'after-account', expected)
+        run_step(preview, 'after-account repeat', expected)
+    finally:
+        stop()
+    n = receipts_checked(preview, script)
+    if n != 1:
+        raise AssertionError(f'F-JDG-3: same key after account entry reached Jev {n} times')
+    print('preview judge: no account released the key; entry judged its retry once')
 
 
 def declares_judge(folder):

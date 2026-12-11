@@ -8,14 +8,14 @@ interface activity {
     caller: string,
     /// Requests it started in the last 24 hours.
     recent: u32,
-    /// Its requests that are not cancelled and not yet released or expired.
+    /// Its requests whose outcome is still pending.
     open: u32,
     /// Its last start, in ms since the Unix epoch.
     last-at: u64,
   }
   record overview {
     callers: list<caller-activity>,
-    /// The cause of the last request that failed: no-account, a status of the judge, ...
+    /// The last account or judge failure cause, without request content.
     last-problem: option<string>,
   }
   enum activity-error { not-page }

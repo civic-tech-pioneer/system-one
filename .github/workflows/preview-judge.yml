@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 60
     env:
       WATANE_TAG: v0.1.5-rc.5
+      WATANE_SHA: 9a079907875ba54ebc81c80e6dc3d985b6c884e1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,6 +34,7 @@ jobs:
         run: |
           git clone --quiet --depth 1 --branch "$WATANE_TAG" https://github.com/civic-tech-pioneer/watane "$RUNNER_TEMP/watane"
           cd "$RUNNER_TEMP/watane"
+          test "$(git rev-parse HEAD)" = "$WATANE_SHA"
           # A debug build: only it can run a scripted judge (host build.rs, 19.9).
           cargo build --locked -p watane-host --bin watane
           cargo build --locked -p watane-dev --bins

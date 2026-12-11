@@ -3,19 +3,28 @@ wit_bindgen::generate!({ path: "../wit", world: "system-one", generate_all });
 
 mod lifecycle;
 
-use crate::lifecycle::Engine;
+use crate::lifecycle::{Attempt, Engine};
+use crate::watane::host::state;
 use exports::mods::system_one::judge::{Guest, JudgeError, Reason, Request, Stance, Verdict};
 use serde_json::Value;
 
 struct Mod;
 struct Scripted;
 impl Engine for Scripted {
-    async fn judge(request: &Request) -> Result<Verdict, JudgeError> {
-        match request.claim.as_str() {
+    async fn judge(request: &Request) -> Attempt {
+        if request.claim == "[[no-account-once]]" {
+            let flag = format!("fake-no-account-{}", request.id);
+            if state::get(&flag).ok().flatten().is_none() {
+                let _ = state::put(&flag, b"1");
+                let _ = state::commit();
+                return Attempt::Unsent(JudgeError::NoAccount);
+            }
+        }
+        Attempt::Sent(match request.claim.as_str() {
             "[[basis-refused]]" => Err(JudgeError::BasisRefused),
             "[[judge-unavailable]]" => Err(JudgeError::JudgeUnavailable),
-            _ => Ok(scripted(&lifecycle::fingerprint(request))),
-        }
+            _ => Ok(scripted(&lifecycle::fields(request))),
+        })
     }
 }
 

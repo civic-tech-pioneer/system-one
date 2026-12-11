@@ -20,7 +20,7 @@
         }
       },
       "returns": {
-        "err": "judge-unavailable"
+        "err": "no-account"
       }
     },
     {
