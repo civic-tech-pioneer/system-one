@@ -73,9 +73,11 @@ jobs:
           echo "$WATANE_SHA256  $RUNNER_TEMP/$a.tar.gz" | sha256sum --check -
           tar xzf "$RUNNER_TEMP/$a.tar.gz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/$a/bin" >> "$GITHUB_PATH"
+          rustup target add wasm32-wasip2
           rustup target add wasm32-wasip3
           # check.sh runs `cargo +nightly fmt`; a fresh nightly may come without rustfmt (ranking S249).
-          rustup target add wasm32-wasip3 --toolchain stable  # doctor checks stable (ranking S249)
+          rustup target add wasm32-wasip2 --toolchain stable  # doctor checks stable (ranking S249)
+          rustup target add wasm32-wasip3 --toolchain stable
           rustup component add rustfmt --toolchain nightly
       - name: gate
         if: needs.scope.outputs.code != 'false'
