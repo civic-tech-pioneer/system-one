@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"call":"judge.judge","args":{"request":{"id":"F-JDG-6-verdict","claim":"A claim","basis":[],"context":null}},"returns":{"ok":{"stance":"unsettled","score":null,"reasons":[]}}},
+    {"call":"judge.judge","args":{"request":{"id":"F-JDG-6-verdict","claim":"A claim","basis":[],"context":null}},"returns":{"ok":{"stance":"unsettled","score":null,"reasons":[]}}},
+    {"call":"judge.judge","args":{"request":{"id":"F-JDG-6-failure","claim":"[[judge-unavailable-once]]","basis":[],"context":null}},"returns":{"err":"judge-unavailable"}},
+    {"call":"judge.judge","args":{"request":{"id":"F-JDG-6-failure","claim":"[[judge-unavailable-once]]","basis":[],"context":null}},"returns":{"err":"judge-unavailable"}}
+  ]
+}

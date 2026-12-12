@@ -20,6 +20,14 @@ impl Engine for Scripted {
                 return Attempt::Unsent(JudgeError::NoAccount);
             }
         }
+        if request.claim == "[[judge-unavailable-once]]" {
+            let flag = format!("fake-sent-failure-{}", request.id);
+            if state::get(&flag).ok().flatten().is_none() {
+                let _ = state::put(&flag, b"1");
+                let _ = state::commit();
+                return Attempt::Sent(Err(JudgeError::JudgeUnavailable));
+            }
+        }
         Attempt::Sent(match request.claim.as_str() {
             "[[basis-refused]]" => Err(JudgeError::BasisRefused),
             "[[judge-unavailable]]" => Err(JudgeError::JudgeUnavailable),
