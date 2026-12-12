@@ -58,6 +58,11 @@ account `judge`, so the host binds the entered origin and adds the key. It tries
 origins in that order, continuing only on `destination`. `judge.test` is the development host's
 scripted judge. No key or entered origin is read by the mod (F-KEY-1).
 
+Known fake limits (#51): R-fake.1, the `[[judge-unavailable-once]]` flag is keyed by
+raw request id across callers (test-only), so one caller's use can change another
+caller's first answer for that id. R-fake.2, fake flags never expire; they remain
+in state.
+
 The Jev request remains one POST to `<origin>/v1/systemone`, content type `application/json`,
 with the `jev-latest` model, the claim, optional context, and typed basis in `state`, plus a
 `holds` noul question and one `item_<k>` noul question per basis item. The response is at most

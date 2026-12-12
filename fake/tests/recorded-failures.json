@@ -1,0 +1,484 @@
+{
+  "steps": [
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-0",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-1",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-2",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-3",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-4",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-5",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-6",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-7",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-8",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-9",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-10",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-11",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-12",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-13",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-14",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-15",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-16",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-17",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-18",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-19",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-20",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-21",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-22",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-23",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-24",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-25",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-26",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-27",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-28",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-29",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-30",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-31",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-failed-32",
+          "claim": "[[judge-unavailable]]",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "err": "judge-unavailable"
+      }
+    },
+    {
+      "call": "judge.judge",
+      "args": {
+        "request": {
+          "id": "F-JDG-6-after-failures",
+          "claim": "A claim",
+          "basis": [],
+          "context": null
+        }
+      },
+      "returns": {
+        "ok": {
+          "stance": "unsettled",
+          "score": null,
+          "reasons": []
+        }
+      }
+    }
+  ]
+}
