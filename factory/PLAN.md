@@ -6,16 +6,9 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
-### S475 system-one upkeep: S472 follow-ups
-Sketched 2026-12-12 by Deputy Scissors. Upkeep lane (size rule exempt). Builder Codex, reviewer Claude.
-1. A sent model failure that `judge()` fails to record is caught by a test: `fake/tests/recorded-failures.json` (33 sent `[[judge-unavailable]]` calls, then a new key that answers ok) fails a mutant that records only Ok (#51 P1.1, core; F-JDG-6).
-2. `fake/tests/limit.json` names its over-budget request `F-JDG-5-over-day-budget` (#51 P1.2).
-3. `factory/tasks/S472-1.md` states what resets the preview's state (only `serve --stop`) (#51 P1.3).
-4. design/TECHNICAL.md 2 records R-fake.1 and R-fake.2 as known limits of the fake (#51).
-- Touches: `fake/tests/`, `logic/src/lifecycle.rs` only if the new test needs a seam, `factory/tasks/S472-1.md`, `design/TECHNICAL.md` 2. Interfaces: none.
-- Constraints: the issue's text is its check (the review comment it links gives the generator). PR body `Fixes #51`.
-
 ## Done
+
+- S475 (upkeep, S472 polish): done 2026-12-12 (system-one#53, ac738fce). A sent model failure left unrecorded fails recorded-failures.json at step 33 (F-JDG-6); limit.json names F-JDG-5; R-fake.1/.2 recorded. Fixes #51. Builder Codex, reviewer Claude; r1 0/4 approve (user-sim ACCEPTED). About 1 h in flight. Polish: #54.
 
 ## Deputy decisions
 - 2026-12-12 Paper: S472 merged on r1 approve 0/3; accepted R-fake.1 (fake once-flag keyed by raw request id across callers, test-only) and R-fake.2 (fake flags never expire, same kind as R2.1); both to TECHNICAL 2 with #51.
