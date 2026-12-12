@@ -5,6 +5,14 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 ## In flight
 
 ## Sketched
+
+### S472 system-one: judge limits and recorded results, proven by id
+Sketched 2026-12-12 by Deputy Paper. Trace lane (*core*): S355 built both, no test names them; the main line (ST7b P26) waits on gateway P25 and watane P24b. Builder Codex, reviewer Claude. Size exempt: a pin slice, plus any gap it finds.
+1. A caller with 32 open judge calls is refused a 33rd, and one with 256 newly judged requests in 24 hours is refused the next new one, each with its cause; a repeat of a recorded key is not counted as new (F-JDG-5).
+2. Every result, a model failure included, is in this mod's state under caller and request key before the call returns, and a repeat after a restart returns that record (F-JDG-6).
+3. A test names each id it checks; an id found with no behaviour behind it is built here.
+- Touches: `fake/tests/`, `tests/`, `design/TECHNICAL.md` 4 (known limits only). Interfaces: none (the public `judge` WIT unchanged).
+- Constraints: Fixes #48.
 ## Done
 
 ## Deputy decisions
