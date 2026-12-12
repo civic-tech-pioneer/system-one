@@ -172,6 +172,17 @@ fn existing(data: &Value, id: &str) -> Option<usize> {
         .iter()
         .position(|row| row["key"] == id)
 }
+fn recorded(row: &Value) -> Result<Verdict, JudgeError> {
+    if let Some(outcome) = row.get("outcome") {
+        if outcome["ok"].is_object() {
+            Ok(verdict_from_json(&outcome["ok"]))
+        } else {
+            Err(error_from_text(outcome["err"].as_str().unwrap_or_default()))
+        }
+    } else {
+        Err(JudgeError::JudgeUnavailable)
+    }
+}
 fn prune(data: &mut Value, now: u64) {
     data["rows"].as_array_mut().expect("rows").retain(|r| {
         if let Some(at) = r["result-at"].as_u64() {
@@ -353,16 +364,7 @@ fn reserve(
         if row["fingerprint"] != fp {
             return Err(JudgeError::BasisRefused);
         }
-        let replay = if let Some(outcome) = row.get("outcome") {
-            if outcome["ok"].is_object() {
-                Ok(verdict_from_json(&outcome["ok"]))
-            } else {
-                Err(error_from_text(outcome["err"].as_str().unwrap_or_default()))
-            }
-        } else {
-            Err(JudgeError::JudgeUnavailable)
-        };
-        return Ok(Reservation::Replay(replay));
+        return Ok(Reservation::Replay(recorded(row)));
     }
     if over_budget(&data, now) {
         return Err(JudgeError::OverBudget);
@@ -611,16 +613,23 @@ mod tests {
         let _ = synchronous as fn(&Request) -> _;
     }
     #[test]
-    fn ac3_budgets_are_per_caller_and_rolling_day() {
+    fn f_jdg_5_ac1_open_and_sent_limits_are_per_caller_and_rolling_day() {
         let now = 10 * DAY_MS;
         let mut data = json!({"rows":(0..255).map(|_| json!({"at":now-1,"outcome":{"ok":{}}})).collect::<Vec<_>>()});
         assert!(!over_budget(&data, now));
         data["rows"]
             .as_array_mut()
             .unwrap()
-            .push(json!({"at":now-1}));
+            .push(json!({"at":now-1,"outcome":{"ok":{}}}));
+        // F-JDG-5: the 257th new judgment is over budget.
         assert!(over_budget(&data, now));
-        data["rows"] = json!((0..32).map(|_| json!({"at":now-1})).collect::<Vec<_>>());
+        data["rows"] = json!((0..31).map(|_| json!({"at":now-1})).collect::<Vec<_>>());
+        assert!(!over_budget(&data, now));
+        data["rows"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"at":now-1}));
+        // F-JDG-5: the 33rd open judgment is over budget.
         assert!(over_budget(&data, now));
         assert!(!over_budget(&data, now + DAY_MS));
         data["rows"] = json!(
@@ -629,5 +638,50 @@ mod tests {
                 .collect::<Vec<_>>()
         );
         assert!(!over_budget(&data, now + DAY_MS));
+    }
+
+    #[test]
+    fn f_jdg_6_ac2_verdict_and_model_failure_survive_state_serialization() {
+        use std::collections::HashMap;
+
+        let who = "mod:caller-one";
+        assert_ne!(key(who), key("mod:caller-two"));
+        let id = request_key("request-one");
+        assert_ne!(id, "request-one");
+        let mut data = json!({"rows":[{"key":id,"at":1,"pad":" ".repeat(512),"charge":700}]});
+        let verdict = Ok(Verdict {
+            stance: Stance::Unsettled,
+            score: None,
+            reasons: vec![],
+        });
+        record_outcome(&mut data, 0, &verdict, 2).unwrap();
+        let mut state = HashMap::new();
+        state.insert(key(who), serde_json::to_vec(&data).unwrap());
+        assert_eq!(
+            decode(state.get(&key("mod:caller-two")).cloned()).unwrap()["rows"],
+            json!([])
+        );
+        // F-JDG-6: reload the caller's committed bytes as a restarted instance does.
+        let stored = decode(state.get(&key(who)).cloned()).unwrap();
+        let row = &stored["rows"][existing(&stored, &id).unwrap()];
+        assert_eq!(
+            row["outcome"]["ok"],
+            verdict_json(verdict.as_ref().unwrap())
+        );
+        assert_eq!(row["result-at"], 2);
+        assert_eq!(
+            verdict_json(&recorded(row).unwrap()),
+            verdict_json(verdict.as_ref().unwrap())
+        );
+
+        let failure = Err(JudgeError::JudgeUnavailable);
+        let mut data = json!({"rows":[{"key":id,"at":1,"pad":" ".repeat(512),"charge":700}]});
+        record_outcome(&mut data, 0, &failure, 3).unwrap();
+        state.insert(key(who), serde_json::to_vec(&data).unwrap());
+        let stored = decode(state.get(&key(who)).cloned()).unwrap();
+        let row = &stored["rows"][existing(&stored, &id).unwrap()];
+        assert_eq!(row["outcome"]["err"], "judge-unavailable");
+        assert_eq!(row["result-at"], 3);
+        assert!(matches!(recorded(row), Err(JudgeError::JudgeUnavailable)));
     }
 }

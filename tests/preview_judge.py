@@ -288,6 +288,11 @@ def failures():
     preview = serve(script)
     try:
         unavailable(preview, 'down', 'failed')
+        # F-JDG-6: the failed model call was recorded before its reply; replay
+        # under the same caller and key must consume no next scripted answer.
+        run_step(preview, 'down replay', {'call': 'judge.judge',
+                                         'args': request('down'),
+                                         'returns': {'err': 'judge-unavailable'}})
         unavailable(preview, 'jev-error', 'the judge answered 400')
         unavailable(preview, 'unreadable', "the judge's answer was unreadable")
         run_step(preview, 'after', {'call':'judge.judge','args':request('after'),
