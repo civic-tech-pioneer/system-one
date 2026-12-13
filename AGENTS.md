@@ -32,8 +32,9 @@ The repository root is the real mod, "System One" (Jev, through the gateway);
 
 ## Tests
 
-`./check.sh` is the gate (about 4–5 minutes warm: 265 seconds in review and 286
-seconds in the build session on 2026-12-13). It needs `wasm-tools` 1.264.0 on PATH.
+`./check.sh` is the gate (about 4–6 minutes warm: 265 seconds in review, 286
+seconds in the build session and 367 seconds in the round 1 answer on 2026-12-13).
+It needs `wasm-tools` 1.264.0 on PATH.
 Its levels: Rust unit tests and harness contracts for each mod (`watane-dev test --json`
 and `--dir fake`); the consumer journey in a preview (`tests/live_consumer.py`);
 the real mod in a preview through the gateway scripted fake
