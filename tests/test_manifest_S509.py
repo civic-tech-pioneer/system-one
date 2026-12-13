@@ -1,0 +1,38 @@
+"""The preview checks effective manifest values (F-KEY-1)."""
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import preview_judge
+
+
+class ManifestS509(unittest.TestCase):
+    def manifests(self, manifest):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, 'mod.toml'), 'w') as f:
+                f.write(manifest)
+            os.makedirs(os.path.join(tmp, 'fake', 'wit'))
+            with open(os.path.join(tmp, 'fake', 'wit', 'world.wit'), 'w') as f:
+                f.write('world system-one {}\n')
+            with patch.object(preview_judge, 'ROOT', tmp), \
+                 patch.object(preview_judge, 'assert_declared_imports'), \
+                 patch.object(preview_judge, 'assert_component_imports'):
+                preview_judge.manifests()
+
+    def test_ac1_exact_scope_passes(self):
+        self.manifests('[request_scopes]\n"mods:gateway/send" = "api.jev.ai"\n')
+
+    def test_adv_S505_gateway_scope_widened_behind_comment(self):
+        with self.assertRaisesRegex(AssertionError, 'request_scopes'):
+            self.manifests('[request_scopes]\n'
+                           '# "mods:gateway/send" = "api.jev.ai"\n'
+                           '"mods:gateway/send" = "api.jev.ai other.example"\n')
+
+    def test_ac2_effective_judge_or_http_is_rejected(self):
+        base = '[request_scopes]\n"mods:gateway/send" = "api.jev.ai"\n'
+        for manifest in ('judge = true\n' + base,
+                         base + '\n[http]\nallowed = true\n',
+                         base + '\n[judge]\nenabled = true\n'):
+            with self.subTest(manifest=manifest), self.assertRaises(AssertionError):
+                self.manifests(manifest)

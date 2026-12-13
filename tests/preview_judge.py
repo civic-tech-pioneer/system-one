@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import tomllib
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -286,17 +287,19 @@ def regress_S453_full_share_notice_reaches_page():
 
 def manifests():
     # F-KEY-1 / P26: this mod has a scoped gateway call and no credential-reading import.
-    with open(os.path.join(ROOT, 'mod.toml')) as f:
-        manifest = f.read()
-    assert '"mods:gateway/send" = "api.jev.ai"' in manifest
-    assert 'judge = true' not in manifest
-    assert '[http]' not in manifest
+    with open(os.path.join(ROOT, 'mod.toml'), 'rb') as f:
+        manifest = tomllib.load(f)
+    assert manifest.get('request_scopes') == {'mods:gateway/send': 'api.jev.ai'}, (
+        f'unexpected request_scopes: {manifest.get("request_scopes")}')
+    assert 'judge' not in manifest, 'unexpected judge setting'
+    assert 'http' not in manifest, 'unexpected http setting'
     # F2.1: only the gateway may carry Jev requests; adding another direct import
     # changes this boundary even if no code calls it yet. Inspect the resolved world,
     # decoded component and binary imports so all three surfaces stay within scope.
     assert_declared_imports(os.path.join(ROOT, 'wit'))
     assert_component_imports(os.path.join(ROOT, 'logic.wasm'))
-    assert 'mods:gateway/send' not in open(os.path.join(ROOT, 'fake', 'wit', 'world.wit')).read()
+    with open(os.path.join(ROOT, 'fake', 'wit', 'world.wit')) as f:
+        assert 'mods:gateway/send' not in f.read()
 
 
 def main():
