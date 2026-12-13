@@ -52,7 +52,8 @@ it('f_see_1_ac4_lists_callers_without_content', async () => {
   expect(root.textContent).not.toContain('secret claim');
 });
 it('f_key_1_ac4_explains_where_the_key_lives', async () => {
-  const { root } = mount(async () => supports, () => ({ ...quiet, 'last-problem':'missing-credential' }));
+  // The legacy account-backed mod may have left this notice in state.
+  const { root } = mount(async () => supports, () => ({ ...quiet, 'last-problem':'no-account' }));
   await vi.waitFor(() => expect(root.textContent).toContain('No Jev credential yet'));
   expect(root.textContent).toContain('route for api.jev.ai');
   expect(root.textContent).toContain('Jev');
