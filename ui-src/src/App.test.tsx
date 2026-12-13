@@ -52,7 +52,7 @@ it('f_see_1_ac4_lists_callers_without_content', async () => {
   expect(root.textContent).not.toContain('secret claim');
 });
 it('f_key_1_ac4_explains_where_the_key_lives', async () => {
-  const { root } = mount(async () => supports, () => ({ ...quiet, 'last-problem':'no-account' }));
+  const { root } = mount(async () => supports, () => ({ ...quiet, 'last-problem':'missing-credential' }));
   await vi.waitFor(() => expect(root.textContent).toContain('No Jev credential yet'));
   expect(root.textContent).toContain('route for api.jev.ai');
   expect(root.textContent).toContain('Jev');
@@ -70,4 +70,8 @@ it('f_try_1_ac5_basis_items_get_unused_stable_ids', () => {
 it('regress_S492_page_hint_for_missing_credential', async () => {
   const { root } = mount(async () => supports, () => ({ ...quiet, 'last-problem':'missing-credential' }));
   await vi.waitFor(() => expect(root.textContent).toContain('No Jev credential yet'));
+});
+it('f_key_1_explains_unapproved_gateway_scope', async () => {
+  const { root } = mount(async () => supports, () => ({ ...quiet, 'last-problem':'not-in-scope' }));
+  await vi.waitFor(() => expect(root.textContent).toContain('Approve the api.jev.ai request scope'));
 });
