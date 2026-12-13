@@ -96,7 +96,7 @@ may read it (F-SEE-1).
   caller cannot read or replay another's outcome. It retains outcomes for 48 hours.
   R1.1: A granted caller can fill its share; the full share refuses `over-budget` before send.
 - **The key.** The gateway adds the credential. The real mod imports only `mods:gateway/send@0.1.0` for Jev and imports nothing that reads a credential (`logic/src/jev.rs`, `logic/src/lib.rs`, `wit/`,
-  `mod.toml`).
+  `mod.toml`, `deps.json`).
   R1.5: Watane is assumed to give the mod an empty environment and no preopened folders.
 - **Who spends the key.** Per caller, at most 32 open calls and 256 judged calls in 24 hours.
   A committed reservation precedes account send; a repeat with the same caller and key does
