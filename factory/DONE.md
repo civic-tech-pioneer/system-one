@@ -159,3 +159,14 @@ Sketched 2026-12-13 by Deputy Rock. Main line: ST7b's last build part. Builder C
 - spec-check: not run; the first task applies the approved vision wording.
 
 Done 2026-12-13 (PR #57, c8e6ae95 rebase). Digest: the Jev mod sends through the gateway (`mods:gateway/send@0.1.0`, built from VISION's `secrets:gateway` send C12), never reads a key, maps each C12 error to a C8 cause; the page explains missing-credential and not-in-scope. Outcome 5 (real-install ST7b demo) pending: waits v0.1.5-rc.9 (watane S491). Builder Codex, reviewer Claude; 3 rounds (r1 1/7, r2 1/4, r3 0/1); adversary HELD, user-sim ACCEPTED 1-4. Polish: #58. About 2 h in flight.
+
+### S505 system-one upkeep: S492 and S475 polish (#58, #54)
+Sketched 2026-12-13 by Deputy Scissors. Upkeep lane (size rule exempt): system-one has no slice in flight; its main line waits on the human's rc.9 Mac test. Builder Codex, reviewer Claude.
+1. The preview's import guard checks the built component's imports (`wasm-tools component wit logic.wasm`) against an allow-list, so an `include`, a named or multi-line import, or a raw `wasm_import_module` extern fails it (#58, core for the guard).
+2. `error_cases` runs in one preview with distinct ids instead of five, and AGENTS.md states the gate time; `tests/destination.json` no longer duplicates `full.json` (#58).
+3. TECHNICAL 2 names both once-flags in R-fake.1, gives R-fake.2 its reason, keeps the known-limits paragraph at the end of section 2, and the runner says why step 33 matters (#54; polish).
+- Touches: `tests/`, `fake/tests/`, `AGENTS.md`, `design/TECHNICAL.md` 2. Interfaces: none.
+- Constraints: each issue's text is its check; PR body `Fixes #58 #54` (Refs for any left in part).
+
+### Initiative part: collective-stack / P26: built (S492), the ST7b demo (outcome 5): v0.1.5-rc.9 is out (2026-12-13); the demo runs with the human's rc.9 Mac test (watane PLAN, Waiting on the human: key paste and grant approval)
+Done 2026-12-14 (PR #60, rebase, b62e8474; builder Codex, reviewer Claude, 2 rounds: 1/6, 0/3). Digest: the import guard reads the resolved component WIT graph and compares depth-one binary imports exactly against the allow-list (F1.1; adversary R1.a not accepted, fixed); one preview for error cases (57 s to 11 s). Adversary r2 held on the guard; a pre-existing substring scope check breached: #63 (guard). Spec-decision risks: #61. Polish: #62. ~2.5 h in flight.
