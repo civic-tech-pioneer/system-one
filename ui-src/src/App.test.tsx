@@ -67,3 +67,7 @@ it('f_try_1_ac5_basis_items_get_unused_stable_ids', () => {
   const ids = () => Array.from(root.querySelectorAll<HTMLInputElement>('input[aria-label$="ID"]')).map(e => e.value);
   expect(ids()).toEqual(['schedule','item-1','item-2']);
 });
+it('regress_S492_page_hint_for_missing_credential', async () => {
+  const { root } = mount(async () => supports, () => ({ ...quiet, 'last-problem':'missing-credential' }));
+  await vi.waitFor(() => expect(root.textContent).toContain('No Jev credential yet'));
+});
