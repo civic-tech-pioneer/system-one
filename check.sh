@@ -17,12 +17,11 @@ WATANE_HOME=$(mktemp -d); export WATANE_HOME
 trap 'rm -rf "$WATANE_HOME"' EXIT
 watane-dev doctor --json
 watane-dev test --json
-echo 'recorded-failures.json step 33: the 33rd model failure passes the 32 open-call limit because earlier failures were recorded and closed (F-JDG-5, F-JDG-6).'
 watane-dev test --json --dir fake
 watane-dev test --json --dir tests/fixtures/gateway
 watane-dev test --json --dir tests/fixtures/consumer
 python3 tests/live_consumer.py
-python3 -m unittest discover -s tests -p test_preview_imports.py
+python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tests/preview_judge.py
 (cd ui-src && npm ci && npm test && npm run typecheck && npm run build)
 git diff --exit-code -- ui

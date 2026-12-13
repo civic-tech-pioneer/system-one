@@ -452,7 +452,7 @@
       "call": "judge.judge",
       "args": {
         "request": {
-          "id": "F-JDG-6-step-33-after-32-open-failures",
+          "id": "F-JDG-6-33rd-failure-after-32-recorded-failures",
           "claim": "[[judge-unavailable]]",
           "basis": [],
           "context": null
