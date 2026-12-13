@@ -14,3 +14,7 @@ The human, in watane's sync session, on [agentic-harness#282](https://github.com
   forms first, is watane's TC-8, which this mod follows; a copy here would drift from it.
 - Not changed now: TECHNICAL's `start`, `poll` and `cancel`; they change with this mod's migration
   part of the async-first initiative (M1).
+
+## 2026-12-13: S492, ST7b P26
+
+The human approved the vision wording on 2026-12-12: “never a key in this mod: the gateway adds it”; consumes C12 instead of the host account `judge`. Applied to VISION, F-KEY-1 and TECHNICAL 2/4. The C8 signature remains unchanged.

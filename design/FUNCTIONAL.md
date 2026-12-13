@@ -4,9 +4,7 @@ What the mod does, for people and for other mods. Below `VISION.md`, above `TECH
 
 ## For the participant
 
-- **F-KEY-1** The participant installs System One, enters the model's key and origin on its
-  manager page (watane's Judge key section), and can replace or remove them. The key is never
-  shown again and never reaches a mod.
+- **F-KEY-1** The participant enters `jev.key` in a vault and configures a gateway route for `api.jev.ai`. System One requests that host in its gateway call scope, sends Jev through the gateway, sets no credential header, and never reads the key. Its page and C8 replies never show the key. The participant sees the gateway and host scope at install.
 - **F-GRANT-1** When the participant installs a mod that imports a System One interface, the
   consent names it ("lets this mod ask your judge, which uses your key"). Withdrawing that grant
   stops the mod's calls at once.
