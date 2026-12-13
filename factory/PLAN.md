@@ -6,7 +6,7 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
-### Initiative part: collective-stack / P26: built (S492), the ST7b demo (outcome 5) waits a watane release carrying S491 (v0.1.5-rc.9)
+### Initiative part: collective-stack / P26: built (S492), the ST7b demo (outcome 5): v0.1.5-rc.9 is out (2026-12-13); the demo runs with the human's rc.9 Mac test (watane PLAN, Waiting on the human: key paste and grant approval)
 
 ## Done
 
