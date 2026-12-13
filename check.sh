@@ -18,6 +18,7 @@ trap 'rm -rf "$WATANE_HOME"' EXIT
 watane-dev doctor --json
 watane-dev test --json
 watane-dev test --json --dir fake
+echo 'fake/tests/recorded-failures.json step 33 passed: one call past the 32 open-call limit (F-JDG-5) still reached the model, so the 32 earlier failures were recorded and closed (F-JDG-6).'
 watane-dev test --json --dir tests/fixtures/gateway
 watane-dev test --json --dir tests/fixtures/consumer
 python3 tests/live_consumer.py

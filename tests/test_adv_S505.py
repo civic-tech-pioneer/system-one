@@ -26,7 +26,7 @@ class AdversaryS505(unittest.TestCase):
   (import "[static]vault.read-key" (func (type $extra-func)))'''
         with tempfile.TemporaryDirectory() as tmp:
             component = component_with(resource, tmp)
-            with self.assertRaises(AssertionError):
+            with self.assertRaisesRegex(AssertionError, 'read-key'):
                 preview_judge.assert_component_imports(component)
 
     def test_adv_S505_core_module_and_component_imports_hidden(self):
@@ -34,5 +34,5 @@ class AdversaryS505(unittest.TestCase):
                       '(import "raw-component" (component))'):
             with self.subTest(extra=extra), tempfile.TemporaryDirectory() as tmp:
                 component = component_with('\n  ' + extra, tmp)
-                with self.assertRaises(AssertionError):
+                with self.assertRaisesRegex(AssertionError, 'raw-core|raw-component'):
                     preview_judge.assert_component_imports(component)
