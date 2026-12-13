@@ -6,6 +6,14 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
+### S505 system-one upkeep: S492 and S475 polish (#58, #54)
+Sketched 2026-12-13 by Deputy Scissors. Upkeep lane (size rule exempt): system-one has no slice in flight; its main line waits on the human's rc.9 Mac test. Builder Codex, reviewer Claude.
+1. The preview's import guard checks the built component's imports (`wasm-tools component wit logic.wasm`) against an allow-list, so an `include`, a named or multi-line import, or a raw `wasm_import_module` extern fails it (#58, core for the guard).
+2. `error_cases` runs in one preview with distinct ids instead of five, and AGENTS.md states the gate time; `tests/destination.json` no longer duplicates `full.json` (#58).
+3. TECHNICAL 2 names both once-flags in R-fake.1, gives R-fake.2 its reason, keeps the known-limits paragraph at the end of section 2, and the runner says why step 33 matters (#54; polish).
+- Touches: `tests/`, `fake/tests/`, `AGENTS.md`, `design/TECHNICAL.md` 2. Interfaces: none.
+- Constraints: each issue's text is its check; PR body `Fixes #58 #54` (Refs for any left in part).
+
 ### Initiative part: collective-stack / P26: built (S492), the ST7b demo (outcome 5): v0.1.5-rc.9 is out (2026-12-13); the demo runs with the human's rc.9 Mac test (watane PLAN, Waiting on the human: key paste and grant approval)
 
 ## Done
