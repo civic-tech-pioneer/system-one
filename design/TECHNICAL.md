@@ -84,8 +84,10 @@ may read it (F-SEE-1).
 Known fake limits (#51): R-fake.1, the `[[judge-unavailable-once]]` and
 `[[no-account-once]]` flags are keyed by raw request id across callers (test-only),
 so one caller's use can change another caller's first answer for that id. R-fake.2,
-fake flags never expire; they remain in state. Each flag is a counted call, at most
-256 a day per caller, so this is the same kind of limit as R2.1.
+fake flags never expire; they remain in state. Only `[[judge-unavailable-once]]`
+is a sent call subject to the 256-per-day caller budget. `[[no-account-once]]`
+is unsent and releases its reservation; its flags are bounded only by the mod's
+state quota, the same kind of limit as R2.1.
 
 ## 3. Open questions
 
@@ -108,10 +110,12 @@ fake flags never expire; they remain in state. Each flag is a counted call, at m
   R1.5: Watane is assumed to give the mod an empty environment and no preopened folders.
   R3.a (accepted): The built component also imports generated `watane:host/refusal`
   and Rust standard library WASI interfaces for environment, CLI types, standard
-  streams, terminal handles and clocks beyond the world's three declared imports.
+  streams, terminal handles, `wasi:cli/exit` and clocks beyond the world's three
+  declared imports.
   Filesystem types may also be added by std; the current built component does not
   import them. These have the same empty-environment and no-preopened-folders limit
-  as R1.5. The preview guard checks the current built import set exactly.
+  as R1.5. The preview guard uses pinned `wasm-tools` 1.264.0 to check the
+  resolved world and the current built component's decoded and binary imports.
 - **Who spends the key.** Per caller, at most 32 open calls and 256 judged calls in 24 hours.
   A committed reservation precedes gateway send; a repeat with the same caller and key does
   not send again (`logic/src/lifecycle.rs`).

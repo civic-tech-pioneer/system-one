@@ -31,6 +31,48 @@ ALLOWED_IMPORTS = {
     'wasi:clocks/monotonic-clock@0.3.0',
     'wasi:clocks/system-clock@0.3.0',
 }
+DECLARED_IMPORTS = {
+    'watane:host/refusal@0.2.0',
+    'watane:host/state@0.2.0',
+    'watane:host/caller@0.2.0',
+    'mods:gateway/send@0.1.0',
+}
+
+
+def wasm_tools(*args):
+    try:
+        return subprocess.run(['wasm-tools', *args], capture_output=True,
+                              text=True, check=True).stdout
+    except FileNotFoundError as exc:
+        raise AssertionError('wasm-tools 1.264.0 is required on PATH') from exc
+
+
+def require_imports(actual, allowed, source):
+    extra = set(actual) - allowed
+    missing = allowed - set(actual)
+    assert not extra and not missing, (
+        f'{source} imports differ: unexpected {sorted(extra)}, missing {sorted(missing)}')
+
+
+def declared_imports(wit_dir):
+    """Use wasm-tools' resolved WIT graph, so world includes are expanded."""
+    graph = json.loads(wasm_tools('component', 'wit', '--json', wit_dir))
+    packages = graph['packages']
+    package = next(p for p in packages if p['name'] == 'mods:system-one@0.1.0')
+    world = graph['worlds'][package['worlds']['system-one']]
+    names = []
+    for imported in world['imports'].values():
+        assert 'interface' in imported, f'unexpected world import: {imported}'
+        interface = graph['interfaces'][imported['interface']['id']]
+        assert interface['name'] is not None, 'unexpected inline world import'
+        package_name = packages[interface['package']]['name']
+        namespace, version = package_name.split('@', 1)
+        names.append(f'{namespace}/{interface["name"]}@{version}')
+    return names
+
+
+def assert_declared_imports(wit_dir):
+    require_imports(declared_imports(wit_dir), DECLARED_IMPORTS, 'declared world')
 
 
 def component_imports(wit):
@@ -48,11 +90,22 @@ def component_imports(wit):
     return imports
 
 
+def top_level_imports(wat):
+    """Read depth-one imports from canonical `wasm-tools print` output."""
+    lines = re.findall(r'^  \(import\b[^\n]*', wat, re.MULTILINE)
+    names = []
+    for line in lines:
+        match = re.match(r'^  \(import\s+"([^"\n]+)"\s+\(', line)
+        assert match, f'unrecognized top-level binary import: {line}'
+        names.append(match.group(1))
+    return names
+
+
 def assert_component_imports(component):
-    result = subprocess.run(['wasm-tools', 'component', 'wit', component],
-                            capture_output=True, text=True, check=True)
-    imports = component_imports(result.stdout)
-    assert len(imports) == len(ALLOWED_IMPORTS) and set(imports) == ALLOWED_IMPORTS, imports
+    imports = component_imports(wasm_tools('component', 'wit', component))
+    require_imports(imports, ALLOWED_IMPORTS, 'decoded component')
+    binary_imports = top_level_imports(wasm_tools('print', component))
+    require_imports(binary_imports, ALLOWED_IMPORTS, 'binary component')
 
 
 def serve(folder=ROOT):
@@ -239,8 +292,9 @@ def manifests():
     assert 'judge = true' not in manifest
     assert '[http]' not in manifest
     # F2.1: only the gateway may carry Jev requests; adding another direct import
-    # changes this boundary even if no code calls it yet. Inspect compiled imports
-    # so includes, named imports, and raw Wasm externs cannot bypass the check.
+    # changes this boundary even if no code calls it yet. Inspect the resolved world,
+    # decoded component and binary imports so all three surfaces stay within scope.
+    assert_declared_imports(os.path.join(ROOT, 'wit'))
     assert_component_imports(os.path.join(ROOT, 'logic.wasm'))
     assert 'mods:gateway/send' not in open(os.path.join(ROOT, 'fake', 'wit', 'world.wit')).read()
 

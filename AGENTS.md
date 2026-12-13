@@ -32,10 +32,11 @@ The repository root is the real mod, "System One" (Jev, through the gateway);
 
 ## Tests
 
-`./check.sh` is the gate (286 seconds with a warm build on the 2026-12-13 Cloud runner).
-Its levels: Rust unit tests and the harness
-contract files of each mod (`watane-dev test --json`, `--dir fake`); the consumer journey in a
-preview (`tests/live_consumer.py`); the real mod in a preview through the gateway scripted fake
+`./check.sh` is the gate (about 4–5 minutes warm: 265 seconds in review and 286
+seconds in the build session on 2026-12-13). It needs `wasm-tools` 1.264.0 on PATH.
+Its levels: Rust unit tests and harness contracts for each mod (`watane-dev test --json`
+and `--dir fake`); the consumer journey in a preview (`tests/live_consumer.py`);
+the real mod in a preview through the gateway scripted fake
 (`tests/preview_judge.py`). The last two run with the released watane CLI and the local gateway
 fixture in `tests/fixtures/gateway`.
 
