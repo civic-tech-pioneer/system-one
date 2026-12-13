@@ -6,6 +6,14 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
+### S509 system-one upkeep: the gateway-scope check cannot be fooled (#63, #62)
+Upkeep lane. Issues: #63 (guard: S505 r2 adversary breach of a pre-existing check), then #62 (polish). Smaller than the size rule: a guard on the manifest check that keeps system-one's gateway grant to `api.jev.ai`.
+1. A `mod.toml` that keeps the exact gateway scope in a comment and widens the real `request_scopes` (or the `judge` or `[http]` lines) fails `tests/preview_judge.py` `manifests()`; the exact manifest passes (#63; red test first, as #63 describes). TECHNICAL 4, "The key".
+2. Each item of #62 holds as its issue states it, or the PR says which it leaves and why (`Refs`).
+- Touches: this repository only (`tests/`, `check.sh`, `fake/tests/`, `factory/tasks/`). Interfaces: none changed.
+- Constraints: #61 (instance types behind import names; no publisher pin for `mods:gateway`) is out: it waits for a deputy spec decision.
+- Protects: guard (#63), polish (#62).
+
 ## Done
 
 - S475 (upkeep, S472 polish): done 2026-12-12 (system-one#53, ac738fce). A sent model failure left unrecorded fails recorded-failures.json at step 33 (F-JDG-6); limit.json names F-JDG-5; R-fake.1/.2 recorded. Fixes #51. Builder Codex, reviewer Claude; r1 0/4 approve (user-sim ACCEPTED). About 1 h in flight. Polish: #54.
