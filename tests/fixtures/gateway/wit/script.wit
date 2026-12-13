@@ -1,0 +1,16 @@
+package mods:gateway@0.1.0;
+
+/// The scripted answers of the scripted gateway, per host. Only a page or an agent sets them; a
+/// mod gets not-allowed (TECHNICAL 2).
+interface script {
+  use send.{response, error};
+  /// A scripted response (its `set-cookie` headers are dropped when sent), or an error.
+  variant answer { respond(response), fail(error) }
+  enum script-error { bad-host, not-allowed }
+  /// Sets the answer for a host; a short confirmation.
+  put: async func(host: string, answer: answer) -> result<string, script-error>;
+  /// Forgets the answer for a host; a short confirmation.
+  remove: async func(host: string) -> result<string, script-error>;
+  /// Every host that has an answer, sorted.
+  hosts: async func() -> result<list<string>, script-error>;
+}

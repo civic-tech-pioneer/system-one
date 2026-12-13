@@ -1,0 +1,2 @@
+package mods:gateway@0.1.0;
+world gateway { export send; }

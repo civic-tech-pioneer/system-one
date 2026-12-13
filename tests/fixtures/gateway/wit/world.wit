@@ -1,0 +1,8 @@
+package mods:gateway@0.1.0;
+
+world gateway {
+  import watane:host/state@0.2.0;
+  import watane:host/caller@0.2.0;
+  export send;
+  export script;
+}

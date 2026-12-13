@@ -58,17 +58,21 @@ https://api.jev.ai/v1/systemone` with JSON content type and no credential header
 adds `jev.key` from the vault under its own grant and route; the Jev mod never reads a key or
 origin. The host enforces the call grant and supplies the approved request scope to the gateway.
 C8's WIT and the scripted System One fake are unchanged (F-KEY-1, F-MAKE-1).
+
 Known fake limits (#51): R-fake.1, the `[[judge-unavailable-once]]` flag is keyed by
 raw request id across callers (test-only), so one caller's use can change another
 caller's first answer for that id. R-fake.2, fake flags never expire; they remain
 in state.
 
-The Jev request remains one POST to `https://api.jev.ai/v1/systemone`, content type `application/json`,
+The Jev request remains one POST to `https://api.jev.ai/v1/systemone`, content type
+`application/json`,
 with the `jev-latest` model, the claim, optional context, and typed basis in `state`, plus a
 `holds` noul question and one `item_<k>` noul question per basis item. The response is at most
 64 KiB and must be HTTP 200 JSON with a finite [0, 1] `answers.<question>.noul` for every
 question. `holds >= 0.65` supports, `<= 0.35` opposes, otherwise unsettled. Supports cite basis
-items with `item_<k> > 0.5`; opposes cite those with `< 0.5`, in basis order. C12 `not-in-scope` becomes C8 `consent-refused`, `missing-credential` becomes `no-account`,
+items with `item_<k> > 0.5`; opposes cite those with `< 0.5`, in basis order.
+
+C12 `not-in-scope` becomes C8 `consent-refused`, `missing-credential` becomes `no-account`,
 `vault-unavailable` and `bad-request` become `judge-unavailable`. These four are unsent:
 the reservation is released so a corrected scope, credential or route can retry. C12
 `upstream-failure` becomes a sent, recorded `judge-unavailable`, since a send may have occurred.

@@ -39,7 +39,8 @@ page to try Jev's query types. No more models, interfaces or features until a st
 ## The page
 
 A simple playground: pick a query type Jev supports, fill in its inputs, send it, and see the
-typed result (verdict, score or probability, reasons) and any refusal by its cause. The app manager lists the mods that may ask. Simple, but styled like the other mods
+typed result (verdict, score or probability, reasons) and any refusal by its cause. The app manager
+lists the mods that may ask. Simple, but styled like the other mods
 of the collection: slick, modern and minimal, built from the shared UI kit of `../attitudes`
 (tokens, type, spacing), so it looks like one family with them.
 
@@ -63,7 +64,8 @@ of the collection: slick, modern and minimal, built from the shared UI kit of `.
 - Provides `judge` (collective-stack contract C8): a claim and its basis in; a verdict
   (supports, opposes, unsettled), a score in [0, 1] and reasons out. Other interfaces join as
   stories need them.
-- Consumes `secrets:gateway` send (C12) under a call grant and request scope for `api.jev.ai`. The scripted System One fake remains the keyless preview provider.
+- Consumes `secrets:gateway` send (C12) under a call grant and request scope for
+  `api.jev.ai`. The scripted System One fake remains the keyless preview provider.
 
 ## Order of work
 
@@ -71,7 +73,8 @@ of the collection: slick, modern and minimal, built from the shared UI kit of `.
    undo), its contract tests, and a scripted fake that passes them, so deliberation can build
    on it (initiative collective-stack, part P13); and the page to try each of Jev's query
    types against the scripted System One fake.
-2. **The Jev mod.** The real mod behind the same interface, through the granted gateway; it passes the same contract tests. Deliberation's demo then runs on real Jev
+2. **The Jev mod.** The real mod behind the same interface, through the granted gateway; it passes the same contract tests. Deliberation's demo then runs
+   on real Jev
    (a deputy probe on the Mac; cloud teams use the scripted fake).
 3. Later, only when a story asks: the checked claude-code provider moves its judging here;
    other models or interfaces.

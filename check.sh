@@ -18,6 +18,7 @@ trap 'rm -rf "$WATANE_HOME"' EXIT
 watane-dev doctor --json
 watane-dev test --json
 watane-dev test --json --dir fake
+watane-dev test --json --dir tests/fixtures/gateway
 watane-dev test --json --dir tests/fixtures/consumer
 python3 tests/live_consumer.py
 python3 tests/preview_judge.py

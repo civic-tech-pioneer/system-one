@@ -1,0 +1,26 @@
+package mods:gateway@0.1.0;
+
+/// C12 (collective-stack): credentialed HTTPS for other mods. State your hosts in your mod.toml:
+/// [request_scopes] "mods:gateway/send" = "api.jev.ai"; hosts separated by spaces, line ends or
+/// commas. The gateway adds the credential of the host's route from the vault; you never see it.
+/// Bodies are whole, at most 1 MiB each way. No error ever holds a credential.
+interface send {
+  enum error {
+    /// The host is not in your approved scope, or you have none.
+    not-in-scope,
+    /// The route names a key the vault has no usable value for.
+    missing-credential,
+    /// The vault refused the gateway's own read.
+    vault-unavailable,
+    /// Not https, a malformed request, or a credential header you set yourself.
+    bad-request,
+    /// The upstream could not be reached, refused, or its response failed or was too large.
+    upstream-failure,
+  }
+  record header { name: string, value: list<u8> }
+  record request { method: string, url: string, headers: list<header>, body: list<u8> }
+  record response { status: u16, headers: list<header>, body: list<u8> }
+  /// Sends `request` with the route's credential header and answers the upstream response,
+  /// without its `set-cookie` headers and with its whole body.
+  send: async func(request: request) -> result<response, error>;
+}

@@ -1,0 +1,230 @@
+{
+ "steps": [
+  {
+   "call": "script.hosts",
+   "returns": {
+    "ok": []
+   }
+  },
+  {
+   "call": "script.put",
+   "args": {
+    "host": "API.example.test.",
+    "answer": {
+     "respond": {
+      "status": 200,
+      "headers": [
+       {
+        "name": "content-type",
+        "value": [
+         116,
+         101,
+         120,
+         116,
+         47,
+         112,
+         108,
+         97,
+         105,
+         110
+        ]
+       },
+       {
+        "name": "Set-Cookie",
+        "value": [
+         115,
+         61,
+         49
+        ]
+       }
+      ],
+      "body": [
+       97,
+       98,
+       99,
+       100
+      ]
+     }
+    }
+   },
+   "returns": {
+    "ok": "set api.example.test"
+   }
+  },
+  {
+   "call": "script.put",
+   "args": {
+    "host": "fail.example.test",
+    "answer": {
+     "fail": "missing-credential"
+    }
+   },
+   "returns": {
+    "ok": "set fail.example.test"
+   }
+  },
+  {
+   "call": "script.put",
+   "args": {
+    "host": "http://x",
+    "answer": {
+     "fail": "bad-request"
+    }
+   },
+   "returns": {
+    "err": "bad-host"
+   }
+  },
+  {
+   "call": "script.hosts",
+   "returns": {
+    "ok": [
+     "api.example.test",
+     "fail.example.test"
+    ]
+   }
+  },
+  {
+   "call": "send.send",
+   "args": {
+    "request": {
+     "method": "GET",
+     "url": "https://api.example.test/v1",
+     "headers": [],
+     "body": []
+    }
+   },
+   "caller": "consumer",
+   "scope": "api.example.test fail.example.test none.example.test",
+   "returns": {
+    "ok": {
+     "status": 200,
+     "headers": [
+      {
+       "name": "content-type",
+       "value": [
+        116,
+        101,
+        120,
+        116,
+        47,
+        112,
+        108,
+        97,
+        105,
+        110
+       ]
+      }
+     ],
+     "body": [
+      97,
+      98,
+      99,
+      100
+     ]
+    }
+   }
+  },
+  {
+   "call": "send.send",
+   "args": {
+    "request": {
+     "method": "GET",
+     "url": "https://fail.example.test/",
+     "headers": [],
+     "body": []
+    }
+   },
+   "caller": "consumer",
+   "scope": "api.example.test fail.example.test none.example.test",
+   "returns": {
+    "err": "missing-credential"
+   }
+  },
+  {
+   "call": "send.send",
+   "args": {
+    "request": {
+     "method": "GET",
+     "url": "https://none.example.test/",
+     "headers": [],
+     "body": []
+    }
+   },
+   "caller": "consumer",
+   "scope": "api.example.test fail.example.test none.example.test",
+   "returns": {
+    "err": "upstream-failure"
+   }
+  },
+  {
+   "call": "send.send",
+   "args": {
+    "request": {
+     "method": "GET",
+     "url": "https://api.example.test/",
+     "headers": [
+      {
+       "name": "Authorization",
+       "value": [
+        120
+       ]
+      }
+     ],
+     "body": []
+    }
+   },
+   "caller": "consumer",
+   "scope": "api.example.test fail.example.test none.example.test",
+   "returns": {
+    "err": "bad-request"
+   }
+  },
+  {
+   "call": "script.put",
+   "caller": "consumer",
+   "args": {
+    "host": "evil.test",
+    "answer": {
+     "fail": "bad-request"
+    }
+   },
+   "returns": {
+    "err": "not-allowed"
+   }
+  },
+  {
+   "call": "script.hosts",
+   "caller": "consumer",
+   "returns": {
+    "err": "not-allowed"
+   }
+  },
+  {
+   "call": "script.remove",
+   "args": {
+    "host": "fail.example.test"
+   },
+   "returns": {
+    "ok": "removed fail.example.test"
+   }
+  },
+  {
+   "call": "script.remove",
+   "args": {
+    "host": "fail.example.test"
+   },
+   "returns": {
+    "ok": "not set fail.example.test"
+   }
+  },
+  {
+   "call": "script.hosts",
+   "returns": {
+    "ok": [
+     "api.example.test"
+    ]
+   }
+  }
+ ]
+}
