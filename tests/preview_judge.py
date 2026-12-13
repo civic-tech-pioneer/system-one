@@ -5,6 +5,7 @@ answers without a vault, network, or key. Each preview starts with empty state.
 """
 import json
 import os
+import re
 import subprocess
 import urllib.request
 
@@ -197,6 +198,14 @@ def manifests():
     assert '[http]' not in manifest
     assert 'mods:gateway/send@0.1.0' in world
     assert 'accounts' not in world
+    # F2.1: only the gateway may carry Jev requests; adding another direct import
+    # changes this boundary even if no code calls it yet.
+    imports = re.findall(r'^\s*import\s+([^\s;]+)\s*;', world, re.MULTILINE)
+    assert imports == [
+        'watane:host/state@0.2.0',
+        'watane:host/caller@0.2.0',
+        'mods:gateway/send@0.1.0',
+    ], imports
     assert 'mods:gateway/send' not in open(os.path.join(ROOT, 'fake', 'wit', 'world.wit')).read()
 
 

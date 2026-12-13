@@ -53,8 +53,9 @@ The verdict is advice, never authority for a grant, install or consent (F-JDG-4)
 
 The real mod and `fake/` are both `mods:system-one@0.1.0`, share the judge WIT and
 byte-identical `logic/src/lifecycle.rs`, and differ only in their engine. The fake is local,
-scripted, and makes no network call. The real mod imports `mods:gateway/send@0.1.0` and
-requests scope `api.jev.ai` in `mod.toml`. Its one C12 `send` call is
+scripted, and makes no network call. VISION's `secrets:gateway` send (C12) is built as
+`mods:gateway/send@0.1.0`; the real mod imports it and requests scope `api.jev.ai` in
+`mod.toml`. Its one C12 `send` call is
 `POST https://api.jev.ai/v1/systemone`, with JSON content type and no credential header. The gateway
 adds `jev.key` from the vault under its own grant and route; the Jev mod never reads a key or
 origin. The host enforces the call grant and supplies the approved request scope to the gateway.
@@ -72,7 +73,8 @@ The Jev request remains one POST to `https://api.jev.ai/v1/systemone`, content t
 basis in `state`, plus a `holds` noul question and one `item_<k>` noul question per basis
 item. The response is at most 64 KiB and must be HTTP 200 JSON with a finite [0, 1]
 `answers.<question>.noul` for every question. `holds >= 0.65` supports, `<= 0.35`
-opposes, otherwise unsettled. Supports cite basis items with `item_<k> > 0.5`; opposes cite those with `< 0.5`, in basis order.
+opposes, otherwise unsettled. Supports cite basis items with `item_<k> > 0.5`; opposes cite
+those with `< 0.5`, in basis order.
 
 C12 `not-in-scope` becomes C8 `consent-refused`, `missing-credential` becomes `no-account`,
 `vault-unavailable` and `bad-request` become `judge-unavailable`. These four are unsent:
@@ -99,8 +101,9 @@ may read it (F-SEE-1).
   keys records by `caller.identity` and hashed request key (`logic/src/lifecycle.rs`), so one
   caller cannot read or replay another's outcome. It retains outcomes for 48 hours.
   R1.1: A granted caller can fill its share; the full share refuses `over-budget` before send.
-- **The key.** The gateway adds the credential. The real mod imports nothing that reads a
-  credential (`logic/src/jev.rs`, `logic/src/lib.rs`, `wit/`, `mod.toml`, `deps.json`).
+- **The key.** The gateway adds the credential. The real mod imports only
+  `mods:gateway/send@0.1.0` for Jev and imports nothing that reads a credential
+  (`logic/src/jev.rs`, `logic/src/lib.rs`, `wit/`, `mod.toml`, `deps.json`).
   R1.5: Watane is assumed to give the mod an empty environment and no preopened folders.
 - **Who spends the key.** Per caller, at most 32 open calls and 256 judged calls in 24 hours.
   A committed reservation precedes gateway send; a repeat with the same caller and key does
