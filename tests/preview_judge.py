@@ -10,6 +10,49 @@ import subprocess
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ALLOWED_IMPORTS = {
+    'watane:host/refusal@0.2.0',
+    'watane:host/state@0.2.0',
+    'watane:host/caller@0.2.0',
+    'mods:gateway/send@0.1.0',
+    # Rust's WASI 0.3 standard library imports (TECHNICAL 4, R3.a).
+    'wasi:cli/environment@0.3.0',
+    'wasi:cli/exit@0.3.0',
+    'wasi:cli/types@0.3.0',
+    'wasi:cli/stdin@0.3.0',
+    'wasi:cli/stdout@0.3.0',
+    'wasi:cli/stderr@0.3.0',
+    'wasi:cli/terminal-input@0.3.0',
+    'wasi:cli/terminal-output@0.3.0',
+    'wasi:cli/terminal-stdin@0.3.0',
+    'wasi:cli/terminal-stdout@0.3.0',
+    'wasi:cli/terminal-stderr@0.3.0',
+    'wasi:clocks/types@0.3.0',
+    'wasi:clocks/monotonic-clock@0.3.0',
+    'wasi:clocks/system-clock@0.3.0',
+}
+
+
+def component_imports(wit):
+    """Read imports from the component's decoded WIT, rejecting unknown syntax."""
+    if re.search(r'\binclude\b', wit):
+        raise AssertionError('component WIT contains an unresolved include')
+    statements = re.findall(r'\bimport\b[^;]*;', wit)
+    imports = []
+    for statement in statements:
+        match = re.fullmatch(r'\s*import\s+(?:(?:[\w-]+)\s*:\s*)?'
+                             r'([\w-]+:[\w-]+/[\w-]+@[\w.\-]+)\s*;', statement)
+        if not match:
+            raise AssertionError('unrecognized component import: ' + statement)
+        imports.append(match.group(1))
+    return imports
+
+
+def assert_component_imports(component):
+    result = subprocess.run(['wasm-tools', 'component', 'wit', component],
+                            capture_output=True, text=True, check=True)
+    imports = component_imports(result.stdout)
+    assert len(imports) == len(ALLOWED_IMPORTS) and set(imports) == ALLOWED_IMPORTS, imports
 
 
 def serve(folder=ROOT):
@@ -87,11 +130,12 @@ def error_cases():
         ('bad-request', 'judge-unavailable', True),
         ('upstream-failure', 'judge-unavailable', False),
     ]
-    for c12, c8, retry_sends in causes:
-        preview = serve()
-        try:
+    preview = serve()
+    try:
+        for c12, c8, retry_sends in causes:
             gateway_answer(preview, {'fail': c12})
-            step = {'call': 'judge.judge', 'args': request('retry'), 'returns': {'err': c8}}
+            step = {'call': 'judge.judge', 'args': request('retry-' + c12),
+                    'returns': {'err': c8}}
             run_step(preview, c12, step)
             seen = call(preview, 'activity.read')['ok']['last-problem']
             assert seen == c12, (c12, seen)
@@ -102,8 +146,8 @@ def error_cases():
                                         'basis-ids': ['source-1']}]}}
             run_step(preview, c12 + ' retry', {**step, 'returns':
                      want if retry_sends else {'err': 'judge-unavailable'}})
-        finally:
-            stop()
+    finally:
+        stop()
     print('preview gateway: all five C12 errors mapped and replay classified')
 
 
@@ -191,27 +235,19 @@ def manifests():
     # F-KEY-1 / P26: this mod has a scoped gateway call and no credential-reading import.
     with open(os.path.join(ROOT, 'mod.toml')) as f:
         manifest = f.read()
-    with open(os.path.join(ROOT, 'wit', 'world.wit')) as f:
-        world = f.read()
     assert '"mods:gateway/send" = "api.jev.ai"' in manifest
     assert 'judge = true' not in manifest
     assert '[http]' not in manifest
-    assert 'mods:gateway/send@0.1.0' in world
-    assert 'accounts' not in world
     # F2.1: only the gateway may carry Jev requests; adding another direct import
-    # changes this boundary even if no code calls it yet.
-    imports = re.findall(r'^\s*import\s+([^\s;]+)\s*;', world, re.MULTILINE)
-    assert imports == [
-        'watane:host/state@0.2.0',
-        'watane:host/caller@0.2.0',
-        'mods:gateway/send@0.1.0',
-    ], imports
+    # changes this boundary even if no code calls it yet. Inspect compiled imports
+    # so includes, named imports, and raw Wasm externs cannot bypass the check.
+    assert_component_imports(os.path.join(ROOT, 'logic.wasm'))
     assert 'mods:gateway/send' not in open(os.path.join(ROOT, 'fake', 'wit', 'world.wit')).read()
 
 
 def main():
-    manifests()
     contract_file('contract')
+    manifests()
     contract_file('unsettled')
     error_cases()
     model_failures()

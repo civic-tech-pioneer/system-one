@@ -32,7 +32,8 @@ The repository root is the real mod, "System One" (Jev, through the gateway);
 
 ## Tests
 
-`./check.sh` is the gate (about a minute warm). Its levels: Rust unit tests and the harness
+`./check.sh` is the gate (286 seconds with a warm build on the 2026-12-13 Cloud runner).
+Its levels: Rust unit tests and the harness
 contract files of each mod (`watane-dev test --json`, `--dir fake`); the consumer journey in a
 preview (`tests/live_consumer.py`); the real mod in a preview through the gateway scripted fake
 (`tests/preview_judge.py`). The last two run with the released watane CLI and the local gateway
