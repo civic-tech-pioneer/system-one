@@ -16,5 +16,5 @@ class RegressS505(unittest.TestCase):
                 '  import mods:gateway/send@0.1.0;\n  import\n    watane:host/host-info@0.2.0;\n')
             open(world, 'w').write(text)
             with patch.object(preview_judge, 'ROOT', tmp):
-                with self.assertRaises(AssertionError):
+                with self.assertRaisesRegex(AssertionError, 'host-info'):
                     preview_judge.manifests()

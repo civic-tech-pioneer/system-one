@@ -6,6 +6,7 @@ answers without a vault, network, or key. Each preview starts with empty state.
 import json
 import os
 import re
+import shutil
 import subprocess
 import tomllib
 import urllib.request
@@ -42,6 +43,10 @@ DECLARED_IMPORTS = {
 
 def wasm_tools(*args):
     try:
+        version = subprocess.run(['wasm-tools', '--version'], capture_output=True,
+                                 text=True, check=True).stdout.strip()
+        assert version == 'wasm-tools 1.264.0', (
+            f'wasm-tools 1.264.0 is required on PATH (found {version})')
         return subprocess.run(['wasm-tools', *args], capture_output=True,
                               text=True, check=True).stdout
     except FileNotFoundError as exc:
@@ -110,8 +115,17 @@ def assert_component_imports(component):
 
 
 def serve(folder=ROOT):
-    out = subprocess.run(['watane-dev', 'serve', '--json', '--dir', folder],
-                         text=True, capture_output=True, check=True)
+    try:
+        out = subprocess.run(['watane-dev', 'serve', '--json', '--dir', folder],
+                             text=True, capture_output=True, check=True)
+    except subprocess.CalledProcessError as exc:
+        output = exc.stdout or exc.output or exc.stderr or ''
+        try:
+            result = json.loads(output.splitlines()[-1])
+            errors = result.get('errors', [])
+        except (json.JSONDecodeError, IndexError, AttributeError):
+            errors = output
+        raise AssertionError('serve failed: ' + json.dumps(errors)[:2000]) from exc
     result = json.loads(out.stdout.splitlines()[-1])
     if not result['ok']:
         raise AssertionError('serve failed: ' + json.dumps(result['errors'])[:2000])
@@ -303,6 +317,12 @@ def manifests():
 
 
 def main():
+    # watane-dev rejects links anywhere in the mod; npm ci creates them here.
+    ui_modules = os.path.join(ROOT, 'ui-src', 'node_modules')
+    if os.path.islink(ui_modules):
+        os.unlink(ui_modules)
+    elif os.path.isdir(ui_modules):
+        shutil.rmtree(ui_modules)
     contract_file('contract')
     manifests()
     contract_file('unsettled')
