@@ -1,4 +1,4 @@
-//! C8 awaited judge on Jev, through the host's account `judge`.
+//! C8 awaited judge on Jev, through the granted C12 gateway.
 wit_bindgen::generate!({ path: "../wit", world: "system-one", generate_all });
 
 mod jev;
@@ -9,136 +9,84 @@ use exports::mods::system_one::activity::{
     ActivityError, CallerActivity, Guest as ActivityGuest, Overview,
 };
 use exports::mods::system_one::judge::{Guest, JudgeError, Request, Verdict};
+use mods::gateway::send;
 use serde_json::{Value, json};
-use wasi::http::types::{Fields, Method, Request as HttpRequest, Response, Scheme};
-use watane::host::{accounts, caller, state};
-use wit_bindgen::rt::async_support::spawn_local;
+use watane::host::{caller, state};
 
 struct Mod;
 struct Jev;
 fn problem(cause: &str) {
     let _ = state::put(LAST_PROBLEM, cause.as_bytes());
 }
-fn account_cause(error: &accounts::Error) -> String {
+
+/// C12 accepts whole bodies; the gateway adds the route's credential after checking the
+/// participant-approved scope. The Jev mod contributes only the JSON content type.
+fn gateway_request(body: String) -> send::Request {
+    send::Request {
+        method: "POST".into(),
+        url: "https://api.jev.ai/v1/systemone".into(),
+        headers: vec![send::Header {
+            name: "content-type".into(),
+            value: b"application/json".to_vec(),
+        }],
+        body: body.into_bytes(),
+    }
+}
+
+/// A gateway refusal before an upstream send releases the reservation. An upstream failure
+/// may follow a send, so its outcome must be recorded before C8 answers.
+fn gateway_error(error: send::Error) -> Attempt {
     match error {
-        accounts::Error::NoAccount => "no-account".into(),
-        accounts::Error::NoApp => "no-app".into(),
-        accounts::Error::Failed(_) => "failed".into(),
-        accounts::Error::Destination => "destination".into(),
-        accounts::Error::ForbiddenHeader(_) => "forbidden-header".into(),
-        accounts::Error::TooLarge => "too-large".into(),
-        accounts::Error::ConsentRefused(_) => "consent-refused".into(),
-        accounts::Error::Gone => "gone".into(),
-        accounts::Error::Http(_) => "http".into(),
-        accounts::Error::Refused(_) => "host-refused".into(),
-    }
-}
-fn account_error(cause: &str) -> JudgeError {
-    match cause {
-        "no-account" => JudgeError::NoAccount,
-        "no-app" => JudgeError::NoApp,
-        "consent-refused" => JudgeError::ConsentRefused,
-        "destination" => JudgeError::Destination,
-        _ => JudgeError::JudgeUnavailable,
-    }
-}
-fn http_request(origin: &str, body: String) -> Result<HttpRequest, JudgeError> {
-    let headers = Fields::from_list(&[("content-type".into(), b"application/json".to_vec())])
-        .map_err(|_| JudgeError::JudgeUnavailable)?;
-    let (trailers_writer, trailers) = wit_future::new(|| Ok(None));
-    drop(trailers_writer);
-    let (mut writer, reader) = wit_stream::new::<u8>();
-    drop(spawn_local(async move {
-        let _ = writer.write_all(body.into_bytes()).await;
-    }));
-    let (request, _sent) = HttpRequest::new(headers, Some(reader), trailers, None);
-    request
-        .set_method(&Method::Post)
-        .map_err(|_| JudgeError::JudgeUnavailable)?;
-    request
-        .set_scheme(Some(&Scheme::Https))
-        .map_err(|_| JudgeError::JudgeUnavailable)?;
-    request
-        .set_authority(Some(origin.trim_start_matches("https://")))
-        .map_err(|_| JudgeError::JudgeUnavailable)?;
-    request
-        .set_path_with_query(Some("/v1/systemone"))
-        .map_err(|_| JudgeError::JudgeUnavailable)?;
-    Ok(request)
-}
-async fn read_response(response: Response, count: usize) -> Result<(f64, Vec<f64>), String> {
-    let status = response.get_status_code() as u64;
-    let (done_writer, done) = wit_future::new(|| Ok(()));
-    drop(done_writer);
-    let (mut stream, trailers) = Response::consume_body(response, done);
-    let mut body = Vec::new();
-    while let Some(byte) = stream.next().await {
-        body.push(byte);
-        if body.len() > jev::MAX_BODY {
-            return Err("the judge's answer was unreadable".into());
+        send::Error::NotInScope => Attempt::Unsent(JudgeError::ConsentRefused),
+        send::Error::MissingCredential => Attempt::Unsent(JudgeError::NoAccount),
+        send::Error::VaultUnavailable | send::Error::BadRequest => {
+            Attempt::Unsent(JudgeError::JudgeUnavailable)
         }
+        send::Error::UpstreamFailure => Attempt::Sent(Err(JudgeError::JudgeUnavailable)),
     }
-    if trailers.await.is_err() {
+}
+fn gateway_cause(error: send::Error) -> &'static str {
+    match error {
+        send::Error::NotInScope => "not-in-scope",
+        send::Error::MissingCredential => "missing-credential",
+        send::Error::VaultUnavailable => "vault-unavailable",
+        send::Error::BadRequest => "bad-request",
+        send::Error::UpstreamFailure => "upstream-failure",
+    }
+}
+fn read_response(response: send::Response, count: usize) -> Result<(f64, Vec<f64>), String> {
+    let status = u64::from(response.status);
+    if response.body.len() > jev::MAX_BODY {
         return Err("the judge's answer was unreadable".into());
     }
     if status != 200 {
         return Err(format!("the judge answered {status}"));
     }
-    jev::read(status, &body, count).ok_or_else(|| "the judge's answer was unreadable".into())
+    jev::read(status, &response.body, count)
+        .ok_or_else(|| "the judge's answer was unreadable".into())
 }
 impl Engine for Jev {
     async fn judge(request: &Request) -> Attempt {
         let fields = lifecycle::fields(request);
         let body = jev::request(&fields);
-        for origin in jev::ORIGINS {
-            let http = match http_request(origin, body.clone()) {
-                Ok(http) => http,
-                Err(e) => return Attempt::Unsent(e),
-            };
-            let sending = match accounts::send("judge", http) {
-                Ok(sending) => sending,
-                Err(accounts::Error::Destination) => continue,
-                Err(error) => {
-                    let cause = account_cause(&error);
-                    problem(&cause);
-                    return Attempt::Unsent(account_error(&cause));
-                }
-            };
-            let response = match sending.response.await {
-                Ok(response) => response,
-                Err(error) => {
-                    let cause = account_cause(&error);
-                    problem(&cause);
-                    return if matches!(
-                        error,
-                        accounts::Error::NoAccount
-                            | accounts::Error::NoApp
-                            | accounts::Error::ConsentRefused(_)
-                            | accounts::Error::Destination
-                            | accounts::Error::ForbiddenHeader(_)
-                            | accounts::Error::TooLarge
-                    ) {
-                        Attempt::Unsent(account_error(&cause))
-                    } else {
-                        Attempt::Sent(Err(JudgeError::JudgeUnavailable))
-                    };
-                }
-            };
-            return Attempt::Sent(match read_response(response, request.basis.len()).await {
-                Ok((holds, items)) => {
-                    let verdict =
-                        jev::map(holds, &items, fields["basis"].as_array().expect("basis"));
-                    let _ = state::delete(LAST_PROBLEM);
-                    Ok(verdict)
-                }
-                Err(cause) => {
-                    problem(&cause);
-                    Err(JudgeError::JudgeUnavailable)
-                }
-            });
-        }
-        problem("no judge origin of this mod matches the entered one");
-        Attempt::Unsent(JudgeError::Destination)
+        let response = match send::send(gateway_request(body)).await {
+            Ok(response) => response,
+            Err(error) => {
+                problem(gateway_cause(error));
+                return gateway_error(error);
+            }
+        };
+        Attempt::Sent(match read_response(response, request.basis.len()) {
+            Ok((holds, items)) => {
+                let verdict = jev::map(holds, &items, fields["basis"].as_array().expect("basis"));
+                let _ = state::delete(LAST_PROBLEM);
+                Ok(verdict)
+            }
+            Err(cause) => {
+                problem(&cause);
+                Err(JudgeError::JudgeUnavailable)
+            }
+        })
     }
 }
 impl Guest for Mod {
@@ -177,7 +125,7 @@ fn overview_for(
     })
 }
 impl ActivityGuest for Mod {
-    fn read() -> Result<Overview, ActivityError> {
+    async fn read() -> Result<Overview, ActivityError> {
         let identity = caller::identity().unwrap_or_default();
         if identity != "page" {
             return Err(ActivityError::NotPage);
@@ -200,8 +148,43 @@ mod tests {
     #[test]
     fn f_key_1_no_import_reads_account_credentials() {
         let world = include_str!("../../wit/world.wit");
-        assert!(world.contains("watane:host/accounts@0.2.0"));
+        assert!(world.contains("mods:gateway/send@0.1.0"));
+        assert!(!world.contains("watane:host/accounts"));
         assert!(!world.contains("watane:host/manage"));
+    }
+    #[test]
+    fn ac1_c12_request_targets_jev_without_credential_headers() {
+        let request = gateway_request("{\"model\":\"jev-latest\"}".into());
+        assert_eq!(request.method, "POST");
+        assert_eq!(request.url, "https://api.jev.ai/v1/systemone");
+        assert_eq!(request.headers.len(), 1);
+        assert_eq!(request.headers[0].name, "content-type");
+        assert_eq!(request.headers[0].value, b"application/json");
+        assert_eq!(request.body, br#"{"model":"jev-latest"}"#);
+    }
+    #[test]
+    fn ac2_each_c12_error_maps_to_c8_and_send_class() {
+        use mods::gateway::send::Error as C12;
+        assert!(matches!(
+            gateway_error(C12::NotInScope),
+            Attempt::Unsent(JudgeError::ConsentRefused)
+        ));
+        assert!(matches!(
+            gateway_error(C12::MissingCredential),
+            Attempt::Unsent(JudgeError::NoAccount)
+        ));
+        assert!(matches!(
+            gateway_error(C12::VaultUnavailable),
+            Attempt::Unsent(JudgeError::JudgeUnavailable)
+        ));
+        assert!(matches!(
+            gateway_error(C12::BadRequest),
+            Attempt::Unsent(JudgeError::JudgeUnavailable)
+        ));
+        assert!(matches!(
+            gateway_error(C12::UpstreamFailure),
+            Attempt::Sent(Err(JudgeError::JudgeUnavailable))
+        ));
     }
     #[test]
     fn f_jdg_4_verdict_is_only_an_output() {

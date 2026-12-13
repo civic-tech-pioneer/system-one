@@ -2,8 +2,7 @@ package mods:system-one@0.1.0;
 world system-one {
   import watane:host/state@0.2.0;
   import watane:host/caller@0.2.0;
-  import watane:host/accounts@0.2.0;
-  import wasi:http/types@0.3.0;
+  import mods:gateway/send@0.1.0;
   export judge;
   export activity;
 }

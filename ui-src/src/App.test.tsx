@@ -53,8 +53,8 @@ it('f_see_1_ac4_lists_callers_without_content', async () => {
 });
 it('f_key_1_ac4_explains_where_the_key_lives', async () => {
   const { root } = mount(async () => supports, () => ({ ...quiet, 'last-problem':'no-account' }));
-  await vi.waitFor(() => expect(root.textContent).toContain('No judge key yet'));
-  expect(root.textContent).toContain('under Judge key');
+  await vi.waitFor(() => expect(root.textContent).toContain('No Jev credential yet'));
+  expect(root.textContent).toContain('route for api.jev.ai');
   expect(root.textContent).toContain('Jev');
 });
 it('f_see_1_s453_ac2_explains_a_full_share_refusal', async () => {

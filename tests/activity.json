@@ -1,4 +1,5 @@
 {
+  "fakes": {"mods:gateway/send": {"send": {"err": "missing-credential"}}},
   "steps": [
     {
       "call": "activity.read",

@@ -1,7 +1,5 @@
 name = "System One"
 summary = "Asks your Jev judge for typed judgments on behalf of the mods you let ask, with the key the app keeps."
 
-judge = true   # the mod that keeps the judge key (design/TECHNICAL.md 2, Q4)
-
-[http]
-hosts = ["api.typesafe.ai", "judge.test"]
+[request_scopes]
+"mods:gateway/send" = "api.jev.ai"

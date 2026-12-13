@@ -7,7 +7,7 @@ type Reply<T> = { ok: T } | { err: string };
 type CallerActivity = { caller: string; recent: number; open: number; 'last-at': number };
 type Overview = { callers: CallerActivity[]; 'last-problem': string | null };
 const problemHint = (problem: string) => problem === 'no-account'
-  ? 'No judge key yet. Enter Jev\'s key and origin in the app, on System One\'s manager page, under Judge key.'
+  ? 'No Jev credential yet. Add jev.key in your vault and a route for api.jev.ai in your gateway.'
   : problem === 'share-full' ? 'This caller\'s share is full. Older requests must expire before it can ask again.'
   : `The last request that failed: ${problem}.`;
 const when = (ms: number) => ms ? new Date(ms).toLocaleString() : '—';
@@ -51,7 +51,7 @@ export default function App() {
     } catch (error) { setStatus(`Refused: ${error instanceof Error ? error.message : String(error)}`); }
     finally { setBusy(false); void refresh(); }
   };
-  return <main class="shell"><header><p class="eyebrow">SYSTEM ONE · PLAYGROUND</p><h1>Try the judge</h1><p>Give the judge a claim and the evidence it may use. The answer is advice, based only on what you provide.</p><p class="note">System One asks Jev with the key you enter in the app, on this mod's manager page under Judge key; no mod ever sees it. The mods that may ask are listed there too, under Used by.</p></header>
+  return <main class="shell"><header><p class="eyebrow">SYSTEM ONE · PLAYGROUND</p><h1>Try the judge</h1><p>Give the judge a claim and the evidence it may use. The answer is advice, based only on what you provide.</p><p class="note">System One sends its Jev request through your gateway. The gateway adds the key from your vault; System One never reads it. The mods that may ask are listed in the app under Used by.</p></header>
     <section class="panel"><label>Query type<select aria-label="Query type"><option>Judge</option></select></label>
       <label>Claim<input aria-label="Claim" value={claim()} onInput={e => setClaim(e.currentTarget.value)} /></label>
       <div class="section-heading"><h2>Basis items</h2><button type="button" class="quiet" onClick={() => setItems(current => [...current, { id: nextFreeItemId(current), text: '', bearing: 'context', 'answered-by-asker': false }])}>Add item</button></div>

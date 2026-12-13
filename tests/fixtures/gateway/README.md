@@ -1,0 +1,1 @@
+Gateway scripted fake from civic-tech-pioneer/gateway commit 7bed375afae1053bcf5dca19522bc3c00a5eb373. Used as a local C12 provider by .watane-dev.json and the real Jev preview checks. Its source, WIT and contract files are copied without changes.

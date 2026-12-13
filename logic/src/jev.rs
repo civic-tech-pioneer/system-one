@@ -4,8 +4,6 @@
 use crate::exports::mods::system_one::judge::{Reason, Stance, Verdict};
 use serde_json::{Map, Value, json};
 
-/// Tried in order; the first that the host does not refuse `destination` is used (TECHNICAL 2).
-pub const ORIGINS: [&str; 2] = ["https://api.typesafe.ai", "https://judge.test"];
 /// The model alias Jev requires in every request; the answer may name another version.
 const MODEL: &str = "jev-latest";
 /// The most body bytes read from an answer; more is unreadable.

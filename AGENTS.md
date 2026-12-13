@@ -1,8 +1,7 @@
 # system-one: where things are, for agents
 
 A mod that hosts decision-making models (System One models, Jev first) and offers their
-capabilities as typed interfaces other mods call under a grant. The host keeps the key; the
-host does not change.
+capabilities as typed interfaces other mods call under a grant. The gateway adds the key from the vault; the host does not change.
 
 Part of the watane-mods collection. Its first consumer is `deliberation` (`../deliberation`);
 the initiative that asked for it is `../initiatives/collective-stack.md` (part P13, contract C8).
@@ -26,7 +25,7 @@ the initiative that asked for it is `../initiatives/collective-stack.md` (part P
 
 ## Two mods, one package
 
-The repository root is the real mod, "System One" (Jev, through the host account `judge`);
+The repository root is the real mod, "System One" (Jev, through the gateway);
 `fake/` is "System One (scripted)", the scripted fake that consumers build against. Both are
 `mods:system-one@0.1.0` and share `logic/src/lifecycle.rs` as a byte-identical copy
 (`design/TECHNICAL.md` 2). Edit the root's copy, then `cp logic/src/lifecycle.rs fake/logic/src/`.
@@ -35,11 +34,9 @@ The repository root is the real mod, "System One" (Jev, through the host account
 
 `./check.sh` is the gate (about a minute warm). Its levels: Rust unit tests and the harness
 contract files of each mod (`watane-dev test --json`, `--dir fake`); the consumer journey in a
-preview (`tests/live_consumer.py`); the real mod in a preview against watane's scripted judge
-(`tests/preview_judge.py`). The last two need a development build of `watane` for the real mod's
-part (set `WATANE_BIN`); with watane's release build they say `NOT RUN` for that part, and the CI
-job `preview-judge` (`.github/workflows/preview-judge.yml`) runs them with
-`REQUIRE_SCRIPTED_JUDGE=1`.
+preview (`tests/live_consumer.py`); the real mod in a preview through the gateway scripted fake
+(`tests/preview_judge.py`). The last two run with the released watane CLI and the local gateway
+fixture in `tests/fixtures/gateway`.
 
 ## Architecture
 
