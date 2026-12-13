@@ -63,11 +63,6 @@ C8's WIT and the scripted System One fake are unchanged (F-KEY-1, F-MAKE-1).
 The ST7b real-install demo remains pending a watane release carrying S491 (watane#723,
 PR #726); the gateway fake covers the preview path until then.
 
-Known fake limits (#51): R-fake.1, the `[[judge-unavailable-once]]` flag is keyed by
-raw request id across callers (test-only), so one caller's use can change another
-caller's first answer for that id. R-fake.2, fake flags never expire; they remain
-in state.
-
 The Jev request remains one POST to `https://api.jev.ai/v1/systemone`, content type
 `application/json`, with the `jev-latest` model, the claim, optional context, and typed
 basis in `state`, plus a `holds` noul question and one `item_<k>` noul question per basis
@@ -85,6 +80,12 @@ The real mod no longer produces C8 `destination` or `no-app`; those enum cases r
 C8 compatibility. No C12 error text or credential reaches C8. The page-only `activity`
 interface reports caller counts, last call and last failure cause, without content; only `page`
 may read it (F-SEE-1).
+
+Known fake limits (#51): R-fake.1, the `[[judge-unavailable-once]]` and
+`[[no-account-once]]` flags are keyed by raw request id across callers (test-only),
+so one caller's use can change another caller's first answer for that id. R-fake.2,
+fake flags never expire; they remain in state. Each flag is a counted call, at most
+256 a day per caller, so this is the same kind of limit as R2.1.
 
 ## 3. Open questions
 
@@ -105,6 +106,12 @@ may read it (F-SEE-1).
   `mods:gateway/send@0.1.0` for Jev and imports nothing that reads a credential
   (`logic/src/jev.rs`, `logic/src/lib.rs`, `wit/`, `mod.toml`, `deps.json`).
   R1.5: Watane is assumed to give the mod an empty environment and no preopened folders.
+  R3.a (accepted): The built component also imports generated `watane:host/refusal`
+  and Rust standard library WASI interfaces for environment, CLI types, standard
+  streams, terminal handles and clocks beyond the world's three declared imports.
+  Filesystem types may also be added by std; the current built component does not
+  import them. These have the same empty-environment and no-preopened-folders limit
+  as R1.5. The preview guard checks the current built import set exactly.
 - **Who spends the key.** Per caller, at most 32 open calls and 256 judged calls in 24 hours.
   A committed reservation precedes gateway send; a repeat with the same caller and key does
   not send again (`logic/src/lifecycle.rs`).
