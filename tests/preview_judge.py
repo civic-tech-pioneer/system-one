@@ -118,12 +118,72 @@ def model_failures():
             step = {'call': 'judge.judge', 'args': request(label),
                     'returns': {'err': 'judge-unavailable'}}
             run_step(preview, label, step)
+            seen = call(preview, 'activity.read')['ok']['last-problem']
+            expected = ('the judge answered 400' if label == 'non-200'
+                        else "the judge's answer was unreadable")
+            assert seen == expected, (label, seen)
             gateway_answer(preview, respond({'answers': {
                 'holds': {'noul': 0.75}, 'item_1': {'noul': 0.9}}}))
             run_step(preview, label + ' replay', step)
         finally:
             stop()
     print('preview gateway: Jev failures recorded before their C8 reply')
+
+
+GOOD = respond({'answers': {'holds': {'noul': 0.75}, 'item_1': {'noul': 0.9}}})
+OK = {'ok': {'stance': 'supports', 'score': 0.75,
+             'reasons': [{'text': 'The schedule says open', 'basis-ids': ['source-1']}]}}
+
+
+def regress_S453_replay_keeps_failure_notice():
+    # F-SEE-1: replaying a stored verdict cannot erase a later failure notice.
+    pv = serve()
+    try:
+        gateway_answer(pv, GOOD)
+        run_step(pv, 'kept', {'call': 'judge.judge', 'args': request('kept'), 'returns': OK})
+        gateway_answer(pv, respond({'detail': 'bad request'}, 400))
+        run_step(pv, 'failed', {'call': 'judge.judge', 'args': request('failed'),
+                                'returns': {'err': 'judge-unavailable'}})
+        run_step(pv, 'kept replay', {'call': 'judge.judge', 'args': request('kept'), 'returns': OK})
+        assert call(pv, 'activity.read')['ok']['last-problem'] == 'the judge answered 400'
+    finally:
+        stop()
+
+
+def regress_S355_success_clears_notice_and_retry_sends_once():
+    # F-JDG-3 / F-SEE-1: a fixed credential permits one send and clears the old notice.
+    pv = serve()
+    try:
+        gateway_answer(pv, {'fail': 'missing-credential'})
+        run_step(pv, 'na', {'call': 'judge.judge', 'args': request('na'),
+                            'returns': {'err': 'no-account'}})
+        gateway_answer(pv, GOOD)
+        run_step(pv, 'na retry', {'call': 'judge.judge', 'args': request('na'), 'returns': OK})
+        gateway_answer(pv, respond({'answers': {
+            'holds': {'noul': 0.25}, 'item_1': {'noul': 0.1}}}))
+        run_step(pv, 'na repeat', {'call': 'judge.judge', 'args': request('na'), 'returns': OK})
+        ov = call(pv, 'activity.read')['ok']
+        assert ov['last-problem'] is None, ov
+        assert [(c['caller'], c['recent'], c['open']) for c in ov['callers']] == [('page', 1, 0)], ov
+    finally:
+        stop()
+
+
+def regress_S453_full_share_notice_reaches_page():
+    # F-SEE-1: share-full remains visible even after many successful calls.
+    with open(os.path.join(ROOT, 'fake', 'tests', 'state_full.json')) as f:
+        steps = json.load(f)['steps']
+    answers = {'holds': {'noul': 0.75}}
+    answers.update({f'item_{i}': {'noul': 0.9} for i in range(1, 33)})
+    pv = serve()
+    try:
+        gateway_answer(pv, respond({'answers': answers}))
+        for i, step in enumerate(steps[:-1]):
+            assert 'ok' in call(pv, step['call'], step['args']), i
+        run_step(pv, 'full share', steps[-1])
+        assert call(pv, 'activity.read')['ok']['last-problem'] == 'share-full'
+    finally:
+        stop()
 
 
 def manifests():
@@ -146,6 +206,9 @@ def main():
     contract_file('unsettled')
     error_cases()
     model_failures()
+    regress_S453_replay_keeps_failure_notice()
+    regress_S355_success_clears_notice_and_retry_sends_once()
+    regress_S453_full_share_notice_reaches_page()
 
 
 if __name__ == '__main__':

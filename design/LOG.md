@@ -17,4 +17,6 @@ The human, in watane's sync session, on [agentic-harness#282](https://github.com
 
 ## 2026-12-13: S492, ST7b P26
 
-The human approved the vision wording on 2026-12-12: “never a key in this mod: the gateway adds it”; consumes C12 instead of the host account `judge`. Applied to VISION, F-KEY-1 and TECHNICAL 2/4. The C8 signature remains unchanged.
+The human approved the vision wording on 2026-12-12: “never a key in this mod: the gateway adds
+it”; consumes C12 instead of the host account `judge`. Applied to VISION, F-KEY-1 and TECHNICAL
+2/4. The C8 signature remains unchanged.

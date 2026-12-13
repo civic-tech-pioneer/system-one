@@ -4,13 +4,17 @@ What the mod does, for people and for other mods. Below `VISION.md`, above `TECH
 
 ## For the participant
 
-- **F-KEY-1** The participant enters `jev.key` in a vault and configures a gateway route for `api.jev.ai`. System One requests that host in its gateway call scope, sends Jev through the gateway, sets no credential header, and never reads the key. Its page and C8 replies never show the key. The participant sees the gateway and host scope at install.
+- **F-KEY-1** The participant enters `jev.key` in a vault and configures a gateway route for
+  `api.jev.ai`. System One requests that host in its gateway call scope, sends Jev through the
+  gateway, sets no credential header, and never reads the key. Its page and C8 replies never show
+  the key. The participant sees the gateway and host scope at install.
 - **F-GRANT-1** When the participant installs a mod that imports a System One interface, the
   consent names it ("lets this mod ask your judge, which uses your key"). Withdrawing that grant
   stops the mod's calls at once.
 - **F-TRY-1** On the page, the participant picks one of Jev's query types, fills its inputs,
   sends it, and sees the typed result or the refusal and its cause. In a preview it runs
-  against the scripted judge.
+  against the scripted System One fake without a gateway. The real mod's preview uses the
+  gateway's scripted fake; an unscripted gateway returns `judge-unavailable`.
 - **F-LOOK-1** The page uses the collection's shared UI kit (`../attitudes`): it looks like the
   other mods, minimal and modern.
 - **F-SEE-1** The app's manager page lists the mods that may ask (its `Used by`), and the page
@@ -21,7 +25,9 @@ What the mod does, for people and for other mods. Below `VISION.md`, above `TECH
 - **F-JDG-1** A granted mod asks for a judgment of a claim on a basis it gives, with a request key it chose, and gets the verdict, score and reasons as the result of that one awaited call. The caller needs no poll or timer.
 - **F-JDG-2** Asking again with the same caller and request key returns the recorded result without judging or spending the key again, even after watane restarts. Changed fields under that key are refused. A result is retained for 48 hours after the result; after that, a repeat is judged and charged again.
 - **F-JDG-3** Every refusal names its cause; a refusal by the host (no grant, mod absent) is
-  passed through as the host's, never hidden.
+  passed through as the host's, never hidden. Gateway `not-in-scope` becomes `consent-refused`,
+  `missing-credential` becomes `no-account`, and `vault-unavailable`, `bad-request` and
+  `upstream-failure` become `judge-unavailable`. No C12 error text or credential is passed on.
 - **F-JDG-5** Each caller has at most 32 open judge calls and 256 newly judged requests in 24 hours.
 - **F-JDG-6** A result, including a model failure, is recorded by caller and request key in this mod’s state before it is returned.
 - **F-JDG-4** A verdict is advice: the asking mod shows it in its own agent voice and never uses

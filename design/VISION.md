@@ -13,8 +13,8 @@ hold the participant's key, speak a vendor's protocol, or ask the host for a new
 authority.
 
 So one mod does it for all of them. System One reaches the participant's decision-making
-models through a granted gateway that adds the key, and offers each model's
-capability as a typed interface. Another mod that needs a judgment imports that interface and
+models through a granted gateway that adds the key, and offers each model's capability as a
+typed interface. Another mod that needs a judgment imports that interface and
 gets the host's ordinary call grant: the participant sees it at install and can withdraw it.
 The host does not change.
 
@@ -26,7 +26,8 @@ expose those capabilities to other mods that need it."
 - **Makers of mods** that need a judgment: deliberation first (a judge's impressions on claims),
   later rating, triage and the checked claude-code provider of agentic-harness, so that there
   is one judge path.
-- **The participant**, whose key pays for each call, who enters it in a vault and sets a gateway route, and who decides which mods may ask.
+- **The participant**, whose key pays for each call, who enters it in a vault and sets a gateway
+  route, and who decides which mods may ask.
 - **Whoever tries Jev out**: the page lets a person put each kind of question Jev supports
   to it and see the typed answer, before any mod depends on it.
 
@@ -69,12 +70,12 @@ of the collection: slick, modern and minimal, built from the shared UI kit of `.
 
 ## Order of work
 
-1. **The judge contract and the playground.** The `judge` interface designed once (it is public and costly to
-   undo), its contract tests, and a scripted fake that passes them, so deliberation can build
-   on it (initiative collective-stack, part P13); and the page to try each of Jev's query
-   types against the scripted System One fake.
-2. **The Jev mod.** The real mod behind the same interface, through the granted gateway; it passes the same contract tests. Deliberation's demo then runs
-   on real Jev
-   (a deputy probe on the Mac; cloud teams use the scripted fake).
+1. **The judge contract and the playground.** The `judge` interface designed once (it is
+   public and costly to undo), its contract tests, and a scripted fake that passes them, so
+   deliberation can build on it (initiative collective-stack, part P13); and the page to
+   try each of Jev's query types against the scripted System One fake.
+2. **The Jev mod.** The real mod behind the same interface, through the granted gateway; it
+   passes the same contract tests. Deliberation's demo then runs on real Jev (a deputy probe
+   on the Mac; cloud teams use the scripted fake).
 3. Later, only when a story asks: the checked claude-code provider moves its judging here;
    other models or interfaces.
