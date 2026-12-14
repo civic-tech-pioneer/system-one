@@ -189,3 +189,12 @@ Upkeep lane. Issues: #66 (guard: S509 r1 R-S509.1), #61 (core: S505 r2 adversary
 - Touches: this repository only (`tests/`, `deps.json`, `design/TECHNICAL.md`, `factory/tasks/`; `fake/` only if a fixture needs it). Interfaces: `deps.json` gains a publisher (the provider interface is unchanged).
 - Protects: guard (#66, #61), polish (#67).
 Done 2026-12-14 (PR #69, rebase, b506301a; builder Codex, reviewer Claude, 1 round: 0/4). Digest: a fake that reaches mods:gateway/send through an include or any resolved-world path now fails the preview judge; TECHNICAL 4 records the name-only binary guard (linker type-checks); #67 polish done. Outcome 2 (publisher pin) moved to #70. Polish: #71. Gate 187 s, CI gate 8m15. About 2 h in flight.
+
+### S517 system-one: upkeep (S510 polish, R-S510.1 spec line)
+Sketched 2026-12-14 by Deputy Scissors. Upkeep lane (exempt from the size rule). Builder Codex, reviewer Claude.
+1. The S510 AC1 test pins the resolved-world check: a gateway import that reaches the world through an included world is found, and a world.wit that does not name gateway/send textually is still checked; the text-search mutant fails it (P1.1, guard).
+2. preview_judge names the fake when fake/mod.toml does not parse (P1.2), prints one notice after either node_modules branch with a symlink case in tests (P1.3), and a wasm-tools failure shows its stderr (P1.4).
+3. design/TECHNICAL.md 4 "The key" carries R-S510.1 as #71 words it. Fixes #71.
+- Touches: `tests/`, `design/TECHNICAL.md` 4.
+- Constraints: no change to the gate's verdicts or to logic/; #70 (pin gateway's publisher) waits for a gateway release and is not part of this slice. Protects: guard (P1.1), polish (rest).
+Done 2026-12-14: system-one#73 merged e099848f (Fixes #71). A failing wasm-tools call can no longer pass as a guard verdict: it raises its own WasmToolsError. Builder Codex, reviewer Claude, 2 rounds (1/4, 0/3). Polish: #74.
