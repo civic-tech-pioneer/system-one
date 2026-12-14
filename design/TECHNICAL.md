@@ -107,6 +107,9 @@ state quota, the same kind of limit as R2.1.
 - **The key.** The gateway adds the credential. The real mod imports only
   `mods:gateway/send@0.1.0` for Jev and imports nothing that reads a credential
   (`logic/src/jev.rs`, `logic/src/lib.rs`, `wit/`, `mod.toml`, `deps.json`).
+  The preview's binary import guard compares import names, not instance types:
+  the host component linker type-checks each import at instantiation. The fake's
+  no-gateway check reads its resolved WIT world, including any included worlds.
   `tests/preview_judge.py` checks the effective `mod.toml` request scope and
   declared and built imports against this boundary.
   R1.5: Watane is assumed to give the mod an empty environment and no preopened folders.
