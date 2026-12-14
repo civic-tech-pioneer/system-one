@@ -21,11 +21,14 @@ class FakeGatewayGuard(unittest.TestCase):
             world = os.path.join(tmp, 'fake', 'wit', 'world.wit')
             with open(world) as f:
                 original = f.read()
+            with open(os.path.join(tmp, 'fake', 'wit', 'relay.wit'), 'w') as f:
+                f.write('package mods:system-one@0.1.0;\n'
+                        'world relay { import mods:gateway/send@0.1.0; }\n')
             with open(world, 'w') as f:
-                f.write(original.replace(
-                    'world system-one {',
-                    'world relay { import mods:gateway/send@0.1.0; }\n'
-                    'world system-one { include relay;'))
+                f.write(original.replace('world system-one {',
+                                         'world system-one { include relay;'))
+            with open(world) as f:
+                self.assertNotIn('mods:gateway/send', f.read())
             with patch.object(preview_judge, 'ROOT', tmp), \
                  patch.object(preview_judge, 'assert_declared_imports'), \
                  patch.object(preview_judge, 'assert_component_imports'):
