@@ -109,7 +109,9 @@ state quota, the same kind of limit as R2.1.
   (`logic/src/jev.rs`, `logic/src/lib.rs`, `wit/`, `mod.toml`, `deps.json`).
   The preview's binary import guard compares import names, not instance types:
   the host component linker type-checks each import at instantiation. The fake's
-  no-gateway check reads its resolved WIT world, including any included worlds.
+  no-gateway check in `manifests()` reads its resolved WIT world, including any included
+  worlds, rather than `logic.wasm`; it relies on watane-dev's build-import rule of
+  exactly one world and `build.imports` for the component.
   `tests/preview_judge.py` checks the effective `mod.toml` request scope and
   declared and built imports against this boundary.
   R1.5: Watane is assumed to give the mod an empty environment and no preopened folders.
