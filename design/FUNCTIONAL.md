@@ -2,7 +2,18 @@
 
 What the mod does, for people and for other mods. Below `VISION.md`, above `TECHNICAL.md`.
 
-## For the participant
+## 1. Terms
+
+| Term | Meaning |
+|---|---|
+| judgment | A verdict on a claim, given a basis: supports, opposes or unsettled, a score and reasons. |
+| request key | The key a calling mod chooses for one judgment and keeps across restarts. |
+| caller | The mod that asks, as the host names it. |
+| scripted fake | The stand-in mod with the same interface that answers from a script, without a key or a network. |
+
+## 2. Requirements
+
+### 2.1 For the participant
 
 - **F-KEY-1** The participant enters `jev.key` in a vault and configures a gateway route for
   `api.jev.ai`. System One requests that host in its gateway call scope, sends Jev through the
@@ -20,7 +31,7 @@ What the mod does, for people and for other mods. Below `VISION.md`, above `TECH
 - **F-SEE-1** The app's manager page lists the mods that may ask (its `Used by`), and the page
   lists recent requests by mod, without their content.
 
-## For a mod that asks
+### 2.2 For a mod that asks
 
 - **F-JDG-1** A granted mod asks for a judgment of a claim on a basis it gives, with a request key it chose, and gets the verdict, score and reasons as the result of that one awaited call. The caller needs no poll or timer.
 - **F-JDG-2** Asking again with the same caller and request key returns the recorded result without judging or spending the key again, even after watane restarts. Changed fields under that key are refused. A result is retained for 48 hours after the result; after that, a repeat is judged and charged again.
@@ -33,7 +44,7 @@ What the mod does, for people and for other mods. Below `VISION.md`, above `TECH
 - **F-JDG-4** A verdict is advice: the asking mod shows it in its own agent voice and never uses
   it to approve anything.
 
-## For makers
+### 2.3 For makers
 
 - **F-MAKE-1** A scripted fake and the contract tests ship with each interface, so a consumer
   builds and previews without a key or a network. The fake is its own mod with the same

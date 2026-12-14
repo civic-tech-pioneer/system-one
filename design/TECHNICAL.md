@@ -4,6 +4,8 @@ How. Below `FUNCTIONAL.md`. Signatures live here once designed.
 
 ## 1. The judge interface (collective-stack C8, async-first M1)
 
+Realises: F-JDG-*
+
 The public signature is `wit/judge.wit` in package `mods:system-one@0.1.0`:
 
 ```wit
@@ -51,6 +53,8 @@ The verdict is advice, never authority for a grant, install or consent (F-JDG-4)
 
 ## 2. The model behind it
 
+Realises: F-KEY-1, F-JDG-3, F-MAKE-1, F-SEE-1, F-TRY-1
+
 The real mod and `fake/` are both `mods:system-one@0.1.0`, share the judge WIT and
 byte-identical `logic/src/lifecycle.rs`, and differ only in their engine. The fake is local,
 scripted, and makes no network call. VISION's `secrets:gateway` send (C12) is built as
@@ -91,6 +95,8 @@ state quota, the same kind of limit as R2.1.
 
 ## 3. Open questions
 
+Realises: –  the questions the human answers.
+
 - **Q1 (settled by S355)** C8 is one awaited judge call. `request.id` remains the caller's key;
   the result or typed provider error is recorded in this mod's state.
 - **Q2 (settled for S355)** The per-caller 32 open and 256 judged in 24 hours budgets remain.
@@ -99,6 +105,8 @@ state quota, the same kind of limit as R2.1.
   adds it from the vault.
 
 ## 4. Boundaries
+
+Realises: F-KEY-1, F-GRANT-1, F-JDG-2, F-JDG-4, F-JDG-5, F-SEE-1
 
 - **Who may ask.** The host enforces the `Call` grant before entering `judge`. The provider
   keys records by `caller.identity` and hashed request key (`logic/src/lifecycle.rs`), so one
@@ -162,3 +170,7 @@ state quota, the same kind of limit as R2.1.
   other page notice with `share-full` on each new call. The notice does not name
   the caller; the next fresh failed call records its own cause. A per-caller notice is
   outside this slice.
+
+## Not designed yet
+
+- F-LOOK-1: the page follows the shared UI kit as attitudes designs it; no section of its own.

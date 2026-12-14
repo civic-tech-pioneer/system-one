@@ -2,6 +2,15 @@
 
 A record, newest first: never cite it as a rule.
 
+## 2026-12-14: adopted by spec-adopt
+
+The human (Merlijn, in the project thread): "I would rather have it done consistently. So, It's fine to try it as a pilot, but then we immediately need to test it, and if it's successful, we should implement it across everything."
+
+Form only, no meaning changed:
+- `[spec] levels` and `records` in `factory/config.toml`, replacing the `spec` list.
+- FUNCTIONAL: a terms table (inferred from the requirements' own words: review it); the three audience headings became areas 2.1 to 2.3 under Requirements. The VISION has no goals yet, so the areas cite none until the vision proposal (C1 gap).
+- Each TECHNICAL section has a `Realises:` line (inferred); `## Not designed yet` added.
+
 ## 2026-12-08: "Never waiting inside a call" removed (the human)
 
 The human, in watane's sync session, on [agentic-harness#282](https://github.com/civic-tech-pioneer/agentic-harness/issues/282)
