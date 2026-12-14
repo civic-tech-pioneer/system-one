@@ -52,6 +52,8 @@ def wasm_tools(*args):
                               text=True, check=True).stdout
     except FileNotFoundError as exc:
         raise AssertionError('wasm-tools 1.264.0 is required on PATH') from exc
+    except subprocess.CalledProcessError as exc:
+        raise AssertionError(f'wasm-tools failed: {exc.stderr or exc.stdout or exc}') from exc
 
 
 def require_imports(actual, allowed, source):
@@ -317,8 +319,11 @@ def manifests():
     assert_declared_imports(os.path.join(ROOT, 'wit'))
     assert_component_imports(os.path.join(ROOT, 'logic.wasm'))
     fake = os.path.join(ROOT, 'fake')
-    with open(os.path.join(fake, 'mod.toml'), 'rb') as f:
-        fake_manifest = tomllib.load(f)
+    try:
+        with open(os.path.join(fake, 'mod.toml'), 'rb') as f:
+            fake_manifest = tomllib.load(f)
+    except tomllib.TOMLDecodeError as exc:
+        raise AssertionError(f'invalid fake/mod.toml: {exc}') from exc
     assert 'request_scopes' not in fake_manifest, 'fake has unexpected request_scopes'
     fake_imports = declared_imports(os.path.join(fake, 'wit'))
     assert not any(name.startswith('mods:gateway/') for name in fake_imports), (
@@ -328,11 +333,14 @@ def manifests():
 def main():
     # watane-dev rejects links anywhere in the mod; npm ci creates them here.
     ui_modules = os.path.join(ROOT, 'ui-src', 'node_modules')
+    removed_modules = False
     if os.path.islink(ui_modules):
         os.unlink(ui_modules)
-        print('preview removed ui-src/node_modules to avoid mod symlinks', file=sys.stderr)
+        removed_modules = True
     elif os.path.isdir(ui_modules):
         shutil.rmtree(ui_modules)
+        removed_modules = True
+    if removed_modules:
         print('preview removed ui-src/node_modules to avoid mod symlinks', file=sys.stderr)
     contract_file('contract')
     manifests()

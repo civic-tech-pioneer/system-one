@@ -11,9 +11,20 @@ import preview_judge
 
 class MainS509(unittest.TestCase):
     def test_ac2_removes_node_modules_with_notice(self):
+        for linked in (False, True):
+            with self.subTest(linked=linked):
+                self.check_cleanup(linked)
+
+    def check_cleanup(self, linked):
         with tempfile.TemporaryDirectory() as tmp:
             modules = os.path.join(tmp, 'ui-src', 'node_modules')
-            os.makedirs(modules)
+            if linked:
+                target = os.path.join(tmp, 'target')
+                os.makedirs(target)
+                os.makedirs(os.path.dirname(modules))
+                os.symlink(target, modules)
+            else:
+                os.makedirs(modules)
             stderr = io.StringIO()
             with patch.object(preview_judge, 'ROOT', tmp), \
                  patch.object(preview_judge, 'contract_file'), \
@@ -26,7 +37,10 @@ class MainS509(unittest.TestCase):
                  contextlib.redirect_stderr(stderr):
                 preview_judge.main()
             self.assertFalse(os.path.exists(modules))
-            self.assertIn('node_modules', stderr.getvalue())
+            self.assertEqual(stderr.getvalue(),
+                             'preview removed ui-src/node_modules to avoid mod symlinks\n')
+            if linked:
+                self.assertTrue(os.path.isdir(target))
 
 
 if __name__ == '__main__':

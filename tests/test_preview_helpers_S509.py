@@ -16,6 +16,15 @@ class PreviewHelpersS509(unittest.TestCase):
                 preview_judge.wasm_tools('print', 'logic.wasm')
         run.assert_called_once()
 
+    def test_ac3_S517_wasm_tools_failure_keeps_stderr(self):
+        version = subprocess.CompletedProcess(['wasm-tools', '--version'], 0,
+                                              stdout='wasm-tools 1.264.0\n', stderr='')
+        failure = subprocess.CalledProcessError(1, ['wasm-tools', 'print'],
+                                                output='', stderr='bad component')
+        with patch.object(preview_judge.subprocess, 'run', side_effect=[version, failure]):
+            with self.assertRaisesRegex(AssertionError, 'bad component'):
+                preview_judge.wasm_tools('print', 'logic.wasm')
+
     def test_ac3_serve_refusal_keeps_reason(self):
         refusal = {'ok': False, 'errors': [{'code': 'mod.symlink',
                                            'message': 'ui-src/node_modules contains a symlink'}]}

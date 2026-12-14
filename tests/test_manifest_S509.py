@@ -23,6 +23,19 @@ class ManifestS509(unittest.TestCase):
                  patch.object(preview_judge, 'assert_component_imports'):
                 preview_judge.manifests()
 
+    def test_ac1_S517_invalid_fake_manifest_names_fake(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, 'mod.toml'), 'w') as f:
+                f.write('[request_scopes]\n"mods:gateway/send" = "api.jev.ai"\n')
+            os.makedirs(os.path.join(tmp, 'fake'))
+            with open(os.path.join(tmp, 'fake', 'mod.toml'), 'w') as f:
+                f.write('[broken\n')
+            with patch.object(preview_judge, 'ROOT', tmp), \
+                 patch.object(preview_judge, 'assert_declared_imports'), \
+                 patch.object(preview_judge, 'assert_component_imports'):
+                with self.assertRaisesRegex(AssertionError, 'fake/mod.toml'):
+                    preview_judge.manifests()
+
     def test_ac1_exact_scope_passes(self):
         self.manifests('[request_scopes]\n"mods:gateway/send" = "api.jev.ai"\n')
 
