@@ -1,8 +1,8 @@
 # System One: vision
 
 System One is for makers of mods that need a quick judgment, and for the participant whose key pays
-for it: it is the one mod that reaches the participant's decision-making models and offers their
-judgments as typed interfaces that other mods call under a grant. Unlike a model client in each
+for it: it is the one mod that reaches the participant's decision-making models and lets other mods ask
+them for judgments, with the participant's permission. Unlike a model client in each
 mod, it keeps the key out of every mod and a vendor's protocol out of every interface.
 
 ## Why
@@ -21,15 +21,14 @@ The host does not change.
 
 ## Goals
 
-- **V1 One judge path.** A maker of a mod that needs a judgment, deliberation first, gets it
-  through one typed interface, without holding the participant's key or speaking a vendor's
-  protocol.
-- **V2 The participant decides.** The participant's key pays for each call, and the participant
-  decides which mods may ask, sees it at install, and can withdraw it.
-- **V3 Try before depending.** Whoever tries the model out can put each kind of question it
-  supports to it and see the typed answer, before any mod depends on it.
-- **V4 Build without a key.** A maker builds and previews against a scripted stand-in with the
-  same interface, without a key or a network.
+- **V1 One judge path.** A maker of a mod that needs a judgment gets it the same way every other
+  mod does, without holding the participant's key or speaking a vendor's protocol.
+- **V2 The participant decides.** The participant's key pays for each judgment, and the
+  participant decides which mods may ask and can withdraw that at any time.
+- **V3 Try before depending.** A person can try every kind of question the model supports and see
+  its answer, before any mod depends on it.
+- **V4 Build without a key.** A maker builds and previews a mod that asks for judgments without a
+  key or a network.
 
 ## Non-goals
 
@@ -42,8 +41,8 @@ The host does not change.
 
 ## Success
 
-- A granted mod asks about a claim and gets a verdict, a score and reasons in one call; asking the
-  same again costs the participant nothing.
+- A granted mod asks about a claim and gets a verdict, a score and reasons; asking the same again
+  costs the participant nothing.
 - The participant withdraws a mod's grant, and that mod's next call is refused with its cause.
 - A person puts each kind of question the model supports to it on the page and sees the typed
   answer, or the refusal and its cause.
@@ -51,5 +50,5 @@ The host does not change.
 
 ## Later
 
-- Other models or interfaces, and the judging of the checked coding-agent provider, each only when
-  a story asks for it.
+- Other models or kinds of judgment, and the judging that a coding agent's provider does today,
+  each only when someone needs it.
