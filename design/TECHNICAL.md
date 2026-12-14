@@ -111,8 +111,8 @@ state quota, the same kind of limit as R2.1.
   the host component linker type-checks each import at instantiation. The fake's
   no-gateway check in `manifests()` reads its resolved WIT world, including any included
   worlds, rather than `logic.wasm`; it relies on watane-dev's build-import rule of
-  exactly one world and `build.imports` for the component.
-  `tests/preview_judge.py` checks the effective `mod.toml` request scope and
+  exactly one world and the `build.imports` check.
+  `tests/preview_judge.py` checks the real mod's effective `mod.toml` request scope and
   declared and built imports against this boundary.
   R1.5: Watane is assumed to give the mod an empty environment and no preopened folders.
   R3.a (accepted): The built component also imports generated `watane:host/refusal`
