@@ -6,6 +6,14 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
+### S517 system-one: upkeep (S510 polish, R-S510.1 spec line)
+Sketched 2026-12-14 by Deputy Scissors. Upkeep lane (exempt from the size rule). Builder Codex, reviewer Claude.
+1. The S510 AC1 test pins the resolved-world check: a gateway import that reaches the world through an included world is found, and a world.wit that does not name gateway/send textually is still checked; the text-search mutant fails it (P1.1, guard).
+2. preview_judge names the fake when fake/mod.toml does not parse (P1.2), prints one notice after either node_modules branch with a symlink case in tests (P1.3), and a wasm-tools failure shows its stderr (P1.4).
+3. design/TECHNICAL.md 4 "The key" carries R-S510.1 as #71 words it. Fixes #71.
+- Touches: `tests/`, `design/TECHNICAL.md` 4.
+- Constraints: no change to the gate's verdicts or to logic/; #70 (pin gateway's publisher) waits for a gateway release and is not part of this slice. Protects: guard (P1.1), polish (rest).
+
 ## Done
 
 - S475 (upkeep, S472 polish): done 2026-12-12 (system-one#53, ac738fce). A sent model failure left unrecorded fails recorded-failures.json at step 33 (F-JDG-6); limit.json names F-JDG-5; R-fake.1/.2 recorded. Fixes #51. Builder Codex, reviewer Claude; r1 0/4 approve (user-sim ACCEPTED). About 1 h in flight. Polish: #54.
