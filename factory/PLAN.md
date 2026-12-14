@@ -6,19 +6,12 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
-### S517 system-one: upkeep (S510 polish, R-S510.1 spec line)
-Sketched 2026-12-14 by Deputy Scissors. Upkeep lane (exempt from the size rule). Builder Codex, reviewer Claude.
-1. The S510 AC1 test pins the resolved-world check: a gateway import that reaches the world through an included world is found, and a world.wit that does not name gateway/send textually is still checked; the text-search mutant fails it (P1.1, guard).
-2. preview_judge names the fake when fake/mod.toml does not parse (P1.2), prints one notice after either node_modules branch with a symlink case in tests (P1.3), and a wasm-tools failure shows its stderr (P1.4).
-3. design/TECHNICAL.md 4 "The key" carries R-S510.1 as #71 words it. Fixes #71.
-- Touches: `tests/`, `design/TECHNICAL.md` 4.
-- Constraints: no change to the gate's verdicts or to logic/; #70 (pin gateway's publisher) waits for a gateway release and is not part of this slice. Protects: guard (P1.1), polish (rest).
-
 ## Done
 
 - S475 (upkeep, S472 polish): done 2026-12-12 (system-one#53, ac738fce). A sent model failure left unrecorded fails recorded-failures.json at step 33 (F-JDG-6); limit.json names F-JDG-5; R-fake.1/.2 recorded. Fixes #51. Builder Codex, reviewer Claude; r1 0/4 approve (user-sim ACCEPTED). About 1 h in flight. Polish: #54.
 
 ## Deputy decisions
+- 2026-12-14 (Deputy Rock) S517 r2: A2.1 accepted (fake guard assumes the fake keeps the mods:system-one@0.1.0 identity; older S510 code); TECHNICAL 4 line via #74. Undo: #74.
 - 2026-12-14 (Deputy Paper) S510 merged on r1 approve 0/4 (adversary HELD, user-sim ACCEPTED; outcome 2 moved to #70). Accepted R-S510.1 (manifests() reads the resolved fake WIT, not logic.wasm; relies on watane-dev's one-world build-import rule; no attacker path today); its TECHNICAL 4 line goes with the polish in #71.
 - 2026-12-14 (Deputy Rock) security: #61 part 1 (S505 r2 adversary): the binary import guard checks import names, not instance types; recorded as a TECHNICAL 4 line, not built. Test: (1) live data: no, a name bound to another type fails the host linker's type check at instantiation; (2) boundary: no, no attacker reaches the key, the gateway still adds it; (3) undo: no, one doc line. Undo: delete the line, build a type check. #61 part 2 (no publisher pin for mods:gateway) is built in S510, not accepted.
 - 2026-12-14 (Deputy Rock) S509 R-S509.1 (fake no-gateway check textual) not accepted: cheap fix, #66. S510 sketched without own spec-check.
