@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tomllib
 import urllib.request
 
@@ -45,7 +46,7 @@ def wasm_tools(*args):
     try:
         version = subprocess.run(['wasm-tools', '--version'], capture_output=True,
                                  text=True, check=True).stdout.strip()
-        assert version == 'wasm-tools 1.264.0', (
+        assert version.split()[:2] == ['wasm-tools', '1.264.0'], (
             f'wasm-tools 1.264.0 is required on PATH (found {version})')
         return subprocess.run(['wasm-tools', *args], capture_output=True,
                               text=True, check=True).stdout
@@ -119,7 +120,7 @@ def serve(folder=ROOT):
         out = subprocess.run(['watane-dev', 'serve', '--json', '--dir', folder],
                              text=True, capture_output=True, check=True)
     except subprocess.CalledProcessError as exc:
-        output = exc.stdout or exc.output or exc.stderr or ''
+        output = exc.stdout or exc.stderr or ''
         try:
             result = json.loads(output.splitlines()[-1])
             errors = result.get('errors', [])
@@ -301,8 +302,11 @@ def regress_S453_full_share_notice_reaches_page():
 
 def manifests():
     # F-KEY-1 / P26: this mod has a scoped gateway call and no credential-reading import.
-    with open(os.path.join(ROOT, 'mod.toml'), 'rb') as f:
-        manifest = tomllib.load(f)
+    try:
+        with open(os.path.join(ROOT, 'mod.toml'), 'rb') as f:
+            manifest = tomllib.load(f)
+    except tomllib.TOMLDecodeError as exc:
+        raise AssertionError(f'unexpected request_scopes or invalid mod.toml: {exc}') from exc
     assert manifest.get('request_scopes') == {'mods:gateway/send': 'api.jev.ai'}, (
         f'unexpected request_scopes: {manifest.get("request_scopes")}')
     assert 'judge' not in manifest, 'unexpected judge setting'
@@ -312,8 +316,13 @@ def manifests():
     # decoded component and binary imports so all three surfaces stay within scope.
     assert_declared_imports(os.path.join(ROOT, 'wit'))
     assert_component_imports(os.path.join(ROOT, 'logic.wasm'))
-    with open(os.path.join(ROOT, 'fake', 'wit', 'world.wit')) as f:
-        assert 'mods:gateway/send' not in f.read()
+    fake = os.path.join(ROOT, 'fake')
+    with open(os.path.join(fake, 'mod.toml'), 'rb') as f:
+        fake_manifest = tomllib.load(f)
+    assert 'request_scopes' not in fake_manifest, 'fake has unexpected request_scopes'
+    fake_imports = declared_imports(os.path.join(fake, 'wit'))
+    assert not any(name.startswith('mods:gateway/') for name in fake_imports), (
+        f'fake imports gateway: {fake_imports}')
 
 
 def main():
@@ -321,8 +330,10 @@ def main():
     ui_modules = os.path.join(ROOT, 'ui-src', 'node_modules')
     if os.path.islink(ui_modules):
         os.unlink(ui_modules)
+        print('preview removed ui-src/node_modules to avoid mod symlinks', file=sys.stderr)
     elif os.path.isdir(ui_modules):
         shutil.rmtree(ui_modules)
+        print('preview removed ui-src/node_modules to avoid mod symlinks', file=sys.stderr)
     contract_file('contract')
     manifests()
     contract_file('unsettled')
