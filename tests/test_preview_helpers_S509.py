@@ -24,3 +24,17 @@ class PreviewHelpersS509(unittest.TestCase):
         with patch.object(preview_judge.subprocess, 'run', side_effect=failure):
             with self.assertRaisesRegex(AssertionError, 'mod.symlink'):
                 preview_judge.serve('/example')
+
+    def test_ac3_serve_non_json_fallback(self):
+        failure = subprocess.CalledProcessError(1, ['watane-dev'],
+                                                output='plain failure\n', stderr='')
+        with patch.object(preview_judge.subprocess, 'run', side_effect=failure):
+            with self.assertRaisesRegex(AssertionError, 'plain failure'):
+                preview_judge.serve('/example')
+
+    def test_ac3_version_with_trailing_build_text(self):
+        version = subprocess.CompletedProcess(['wasm-tools', '--version'], 0,
+                                              stdout='wasm-tools 1.264.0 (build detail)\n', stderr='')
+        result = subprocess.CompletedProcess(['wasm-tools', 'print'], 0, stdout='ok', stderr='')
+        with patch.object(preview_judge.subprocess, 'run', side_effect=[version, result]):
+            self.assertEqual(preview_judge.wasm_tools('print'), 'ok')
