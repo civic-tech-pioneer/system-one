@@ -2,6 +2,17 @@
 
 A record, newest first: never cite it as a rule.
 
+## 2026-12-14: VISION follows the template (proposal)
+
+Proposed for Merlijn's approval; nothing here is decided until they answer.
+- statement paragraph (new, proposed), from "Owns" and "Who".
+- Why keeps its words, without the human's quote (to NOTES.md) and "such as Jev".
+- Goals V1 to V4 (new, proposed): drafted from "Who", "Owns" and "Scope"; the vision had none.
+- Non-goals VB1 to VB5 are the five Never lines, words kept; VB6 is "Scope"'s "No more models, interfaces or features until a story asks", words kept.
+- Success (new, proposed). Later: "Order of work" step 3 and "Who"'s later makers (reworded, proposed).
+- moved out of VISION: the intro (paths, status); "The page" (FUNCTIONAL F-TRY-1, F-LOOK-1, F-SEE-1 already say it); "Owns" (into the statement); "Provides and consumes" (TECHNICAL 1 and 2 already say it); "Order of work" steps 1 and 2 (built, NOTES.md).
+- FUNCTIONAL areas serve the new goals (inferred); `## 3. Journeys` added, three journeys drawn from the requirements (inferred: review them).
+
 ## 2026-12-14: history out of the contracts
 
 Form only: each rule stays, said as what holds today; its story moved to `NOTES.md`.

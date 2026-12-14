@@ -10,10 +10,10 @@ the initiative that asked for it is `../initiatives/collective-stack.md` (part P
 
 | You need | Read |
 |---|---|
-| Why, what it owns, order of work | `design/VISION.md` |
+| Why, what it owns, what waits | `design/VISION.md` |
 | What it does | `design/FUNCTIONAL.md` |
 | How: the interfaces, the model, open questions | `design/TECHNICAL.md` |
-| What is built, what is next | `factory/PLAN.md` |
+| What is built, what is next | `factory/PLAN.md`; why a rule is so: `design/LOG.md`, `design/NOTES.md` |
 | How the build process works | `.claude/factory/README.md` |
 | watane's own rules | `spec/` in the watane checkout (`../../watane`) |
 
@@ -32,8 +32,7 @@ The repository root is the real mod, "System One" (Jev, through the gateway);
 
 ## Tests
 
-`./check.sh` is the gate (about 4–6 minutes warm: 265 seconds in review, 286
-seconds in the build session and 367 seconds in the round 1 answer on 2026-12-13).
+`./check.sh` is the gate (about 4–6 minutes warm).
 It needs `wasm-tools` 1.264.0 on PATH.
 Its levels: Rust unit tests and harness contracts for each mod (`watane-dev test --json`
 and `--dir fake`); the consumer journey in a preview (`tests/live_consumer.py`);
