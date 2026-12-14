@@ -12,7 +12,7 @@ class PreviewHelpersS509(unittest.TestCase):
         version = subprocess.CompletedProcess(['wasm-tools', '--version'], 0,
                                               stdout='wasm-tools 1.263.0\n', stderr='')
         with patch.object(preview_judge.subprocess, 'run', return_value=version) as run:
-            with self.assertRaisesRegex(AssertionError, '1.264.0'):
+            with self.assertRaisesRegex(preview_judge.WasmToolsError, '1.264.0'):
                 preview_judge.wasm_tools('print', 'logic.wasm')
         run.assert_called_once()
 
@@ -22,7 +22,7 @@ class PreviewHelpersS509(unittest.TestCase):
         failure = subprocess.CalledProcessError(1, ['wasm-tools', 'print'],
                                                 output='', stderr='bad component')
         with patch.object(preview_judge.subprocess, 'run', side_effect=[version, failure]):
-            with self.assertRaisesRegex(AssertionError, 'bad component'):
+            with self.assertRaisesRegex(preview_judge.WasmToolsError, 'bad component'):
                 preview_judge.wasm_tools('print', 'logic.wasm')
 
     def test_ac3_serve_refusal_keeps_reason(self):

@@ -30,7 +30,5 @@ class AdvS517(unittest.TestCase):
             with patch.object(preview_judge, 'ROOT', tmp), \
                  patch.object(preview_judge, 'assert_declared_imports'), \
                  patch.object(preview_judge, 'assert_component_imports'):
-                with self.assertRaises(AssertionError) as caught:
+                with self.assertRaises(preview_judge.WasmToolsError):
                     preview_judge.manifests()
-            self.assertNotRegex(str(caught.exception), 'gateway',
-                                'a wasm-tools failure satisfies test_adv_S510 AC1')

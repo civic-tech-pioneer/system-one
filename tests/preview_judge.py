@@ -42,18 +42,22 @@ DECLARED_IMPORTS = {
 }
 
 
+class WasmToolsError(RuntimeError):
+    """The WIT tool failed before an import-guard verdict could be reached."""
+
 def wasm_tools(*args):
     try:
         version = subprocess.run(['wasm-tools', '--version'], capture_output=True,
                                  text=True, check=True).stdout.strip()
-        assert version.split()[:2] == ['wasm-tools', '1.264.0'], (
-            f'wasm-tools 1.264.0 is required on PATH (found {version})')
+        if version.split()[:2] != ['wasm-tools', '1.264.0']:
+            raise WasmToolsError(
+                f'wasm-tools 1.264.0 is required on PATH (found {version})')
         return subprocess.run(['wasm-tools', *args], capture_output=True,
                               text=True, check=True).stdout
     except FileNotFoundError as exc:
-        raise AssertionError('wasm-tools 1.264.0 is required on PATH') from exc
+        raise WasmToolsError('wasm-tools 1.264.0 is required on PATH') from exc
     except subprocess.CalledProcessError as exc:
-        raise AssertionError(f'wasm-tools failed: {exc.stderr or exc.stdout or exc}') from exc
+        raise WasmToolsError(f'wasm-tools failed: {exc.stderr or exc.stdout or exc}') from exc
 
 
 def require_imports(actual, allowed, source):
