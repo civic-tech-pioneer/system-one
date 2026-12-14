@@ -170,3 +170,12 @@ Sketched 2026-12-13 by Deputy Scissors. Upkeep lane (size rule exempt): system-o
 
 ### Initiative part: collective-stack / P26: built (S492), the ST7b demo (outcome 5): v0.1.5-rc.9 is out (2026-12-13); the demo runs with the human's rc.9 Mac test (watane PLAN, Waiting on the human: key paste and grant approval)
 Done 2026-12-14 (PR #60, rebase, b62e8474; builder Codex, reviewer Claude, 2 rounds: 1/6, 0/3). Digest: the import guard reads the resolved component WIT graph and compares depth-one binary imports exactly against the allow-list (F1.1; adversary R1.a not accepted, fixed); one preview for error cases (57 s to 11 s). Adversary r2 held on the guard; a pre-existing substring scope check breached: #63 (guard). Spec-decision risks: #61. Polish: #62. ~2.5 h in flight.
+
+### S509 system-one upkeep: the gateway-scope check cannot be fooled (#63, #62)
+Upkeep lane. Issues: #63 (guard: S505 r2 adversary breach of a pre-existing check), then #62 (polish). Smaller than the size rule: a guard on the manifest check that keeps system-one's gateway grant to `api.jev.ai`.
+1. A `mod.toml` that keeps the exact gateway scope in a comment and widens the real `request_scopes` (or the `judge` or `[http]` lines) fails `tests/preview_judge.py` `manifests()`; the exact manifest passes (#63; red test first, as #63 describes). TECHNICAL 4, "The key".
+2. Each item of #62 holds as its issue states it, or the PR says which it leaves and why (`Refs`).
+- Touches: this repository only (`tests/`, `check.sh`, `fake/tests/`, `factory/tasks/`). Interfaces: none changed.
+- Constraints: #61 (instance types behind import names; no publisher pin for `mods:gateway`) is out: it waits for a deputy spec decision.
+- Protects: guard (#63), polish (#62).
+Done 2026-12-14 (PR #65, rebase, 22da2bcb; builder Codex, reviewer Claude, 1 round: 0/6). Digest: manifests() parses mod.toml with tomllib and requires the exact gateway scope, judge and [http] lines; #62 polish done. Adversary held on the real key boundary; pre-existing textual fake check: #66 (guard). Polish: #67. ~1 h in flight.
