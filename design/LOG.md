@@ -2,6 +2,13 @@
 
 A record, newest first: never cite it as a rule.
 
+## 2026-12-14: history out of the contracts
+
+Form only: each rule stays, said as what holds today; its story moved to `NOTES.md`.
+- TECHNICAL: "async-first M1", "as before", "no longer", the ST7b and S491 status, and the review-risk ids (R1.1 and the like) removed; each risk keeps its words, accepted ones marked "Accepted". Section 3's settled questions moved to NOTES.md; the rules they settled were already in sections 1, 2 and 4. A `## Decisions` section points at the accepted risks.
+- `[spec] vendored` lists the byte copies of attitudes' UI kit, whose `TECHNICAL 6` citations are attitudes' (plugin 0.1.37 reads it; older ones report five M9 errors there).
+- split check: none (complexity: one interface and one model; the root mod and `fake/` share `lifecycle.rs`, so no part can be built from its own documents).
+
 ## 2026-12-14: adopted by spec-adopt
 
 The human (Merlijn, in the project thread): "I would rather have it done consistently. So, It's fine to try it as a pilot, but then we immediately need to test it, and if it's successful, we should implement it across everything."

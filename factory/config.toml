@@ -40,6 +40,8 @@ boundaries = "design/TECHNICAL.md section 4"
 [spec]
 levels = ["design/VISION.md", "design/FUNCTIONAL.md", "design/TECHNICAL.md"]
 records = "S[0-9][0-9][0-9]|ST[0-9]+[a-z]?"
+# vendored: byte copies of attitudes' UI kit (ui-kit/upstream.json); their citations are attitudes' (M9 leaves them out).
+vendored = ["ui-kit/**", "ui-src/src/kit/**", "scripts/copy-ui-kit.py"]
 
 [agents]
 # A Claude build team uses the agent named in implementer_cloud; a Codex build team implements itself.
