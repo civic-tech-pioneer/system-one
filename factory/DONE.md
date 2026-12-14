@@ -179,3 +179,13 @@ Upkeep lane. Issues: #63 (guard: S505 r2 adversary breach of a pre-existing chec
 - Constraints: #61 (instance types behind import names; no publisher pin for `mods:gateway`) is out: it waits for a deputy spec decision.
 - Protects: guard (#63), polish (#62).
 Done 2026-12-14 (PR #65, rebase, 22da2bcb; builder Codex, reviewer Claude, 1 round: 0/6). Digest: manifests() parses mod.toml with tomllib and requires the exact gateway scope, judge and [http] lines; #62 polish done. Adversary held on the real key boundary; pre-existing textual fake check: #66 (guard). Polish: #67. ~1 h in flight.
+
+### S510 system-one upkeep: the fake cannot hide a gateway import, and the gateway is pinned to its publisher (#66, #61, #67)
+Upkeep lane. Issues: #66 (guard: S509 r1 R-S509.1), #61 (core: S505 r2 adversary risks, decided below), then #67 (polish). Exempt from the size rule (upkeep; guards on TECHNICAL 4 "The key").
+1. A fake whose `world.wit` reaches `mods:gateway/send` through an `include` fails `tests/preview_judge.py` `manifests()`; the exact fake passes (#66; the adversary's red test first). The check reads the resolved fake world, not its text.
+2. `deps.json` names the publisher of `mods:gateway` (pkg TECHNICAL 4.3: `Provider { slug, publisher }`), so a gateway from another publisher is refused; a test shows a provider under another publisher key is refused, and the preview and gate still pass with the real gateway (#61 part 2). If pinning needs a gateway release or a lock the factory does not have, stop with `BLOCKED S510` and what is missing.
+3. TECHNICAL 4 "The key" records that the binary guard compares import names, not instance types, because the host's component linker type-checks each import at instantiation (#61 part 1, deputy decision below).
+4. Each item of #67 holds as its issue states it, or the PR says which it leaves and why (`Refs`).
+- Touches: this repository only (`tests/`, `deps.json`, `design/TECHNICAL.md`, `factory/tasks/`; `fake/` only if a fixture needs it). Interfaces: `deps.json` gains a publisher (the provider interface is unchanged).
+- Protects: guard (#66, #61), polish (#67).
+Done 2026-12-14 (PR #69, rebase, b506301a; builder Codex, reviewer Claude, 1 round: 0/4). Digest: a fake that reaches mods:gateway/send through an include or any resolved-world path now fails the preview judge; TECHNICAL 4 records the name-only binary guard (linker type-checks); #67 polish done. Outcome 2 (publisher pin) moved to #70. Polish: #71. Gate 187 s, CI gate 8m15. About 2 h in flight.

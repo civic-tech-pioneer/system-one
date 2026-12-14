@@ -6,20 +6,12 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## Sketched
 
-### S510 system-one upkeep: the fake cannot hide a gateway import, and the gateway is pinned to its publisher (#66, #61, #67)
-Upkeep lane. Issues: #66 (guard: S509 r1 R-S509.1), #61 (core: S505 r2 adversary risks, decided below), then #67 (polish). Exempt from the size rule (upkeep; guards on TECHNICAL 4 "The key").
-1. A fake whose `world.wit` reaches `mods:gateway/send` through an `include` fails `tests/preview_judge.py` `manifests()`; the exact fake passes (#66; the adversary's red test first). The check reads the resolved fake world, not its text.
-2. `deps.json` names the publisher of `mods:gateway` (pkg TECHNICAL 4.3: `Provider { slug, publisher }`), so a gateway from another publisher is refused; a test shows a provider under another publisher key is refused, and the preview and gate still pass with the real gateway (#61 part 2). If pinning needs a gateway release or a lock the factory does not have, stop with `BLOCKED S510` and what is missing.
-3. TECHNICAL 4 "The key" records that the binary guard compares import names, not instance types, because the host's component linker type-checks each import at instantiation (#61 part 1, deputy decision below).
-4. Each item of #67 holds as its issue states it, or the PR says which it leaves and why (`Refs`).
-- Touches: this repository only (`tests/`, `deps.json`, `design/TECHNICAL.md`, `factory/tasks/`; `fake/` only if a fixture needs it). Interfaces: `deps.json` gains a publisher (the provider interface is unchanged).
-- Protects: guard (#66, #61), polish (#67).
-
 ## Done
 
 - S475 (upkeep, S472 polish): done 2026-12-12 (system-one#53, ac738fce). A sent model failure left unrecorded fails recorded-failures.json at step 33 (F-JDG-6); limit.json names F-JDG-5; R-fake.1/.2 recorded. Fixes #51. Builder Codex, reviewer Claude; r1 0/4 approve (user-sim ACCEPTED). About 1 h in flight. Polish: #54.
 
 ## Deputy decisions
+- 2026-12-14 (Deputy Paper) S510 merged on r1 approve 0/4 (adversary HELD, user-sim ACCEPTED; outcome 2 moved to #70). Accepted R-S510.1 (manifests() reads the resolved fake WIT, not logic.wasm; relies on watane-dev's one-world build-import rule; no attacker path today); its TECHNICAL 4 line goes with the polish in #71.
 - 2026-12-14 (Deputy Rock) security: #61 part 1 (S505 r2 adversary): the binary import guard checks import names, not instance types; recorded as a TECHNICAL 4 line, not built. Test: (1) live data: no, a name bound to another type fails the host linker's type check at instantiation; (2) boundary: no, no attacker reaches the key, the gateway still adds it; (3) undo: no, one doc line. Undo: delete the line, build a type check. #61 part 2 (no publisher pin for mods:gateway) is built in S510, not accepted.
 - 2026-12-14 (Deputy Rock) S509 R-S509.1 (fake no-gateway check textual) not accepted: cheap fix, #66. S510 sketched without own spec-check.
 - 2026-12-13 Paper: S492 kept the builder's VISION lines beyond the approved Q2 sentence (participant enters the key in a vault; the page no longer holds the key section; "Never a host change" without accounts) as consequences of Q2; reported for the human's veto. Accepted R1.a (a host refusal of the gateway import leaves the reservation open), R1.b (unsent/sent split trusts the real gateway), R3.a (std WASI imports, same as R1.5).
