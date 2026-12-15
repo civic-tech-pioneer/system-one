@@ -4,15 +4,6 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## In flight
 
-### S551: system-one upkeep (#61, #77, #74)
-Upkeep lane. Sketched 2026-12-15 by Deputy Scissors, without a spec-check (upkeep: each item is its issue's own check). Builder Codex, reviewer Claude.
-1. Core first: #61 item (1): the binary import guard must check the instance types behind a mod's imports, not only their names, with an adversary-style test that a renamed import of the wrong type is refused. Item (2), the gateway publisher pin, stays with #70 (waits for a gateway release). Then #77: F-KEY-1's changed definition: check the build meets the new words, a test names the id, or report on the issue that no behaviour is behind it.
-2. Then #74 (S517 r2 polish P2.1 to P2.3, A2.1).
-- Touches: system-one's guard (the binary import check), its tests, `design/TECHNICAL.md`. Interfaces: none changed.
-- Protects: guard (#61), core (#77), else polish. The adversary runs on the guard change.
-- PR body: `Fixes #<n>` for each issue fixed, `Refs #61` (item 2 stays open with #70).
-
-
 ## Sketched
 
 ## Done
