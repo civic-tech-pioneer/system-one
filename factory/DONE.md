@@ -198,3 +198,12 @@ Sketched 2026-12-14 by Deputy Scissors. Upkeep lane (exempt from the size rule).
 - Touches: `tests/`, `design/TECHNICAL.md` 4.
 - Constraints: no change to the gate's verdicts or to logic/; #70 (pin gateway's publisher) waits for a gateway release and is not part of this slice. Protects: guard (P1.1), polish (rest).
 Done 2026-12-14: system-one#73 merged e099848f (Fixes #71). A failing wasm-tools call can no longer pass as a guard verdict: it raises its own WasmToolsError. Builder Codex, reviewer Claude, 2 rounds (1/4, 0/3). Polish: #74.
+
+### S551: system-one upkeep (#61, #77, #74)
+Upkeep lane. Sketched 2026-12-15 by Deputy Scissors, without a spec-check (upkeep: each item is its issue's own check). Builder Codex, reviewer Claude.
+1. Core first: #61 item (1): the binary import guard must check the instance types behind a mod's imports, not only their names, with an adversary-style test that a renamed import of the wrong type is refused. Item (2), the gateway publisher pin, stays with #70 (waits for a gateway release). Then #77: F-KEY-1's changed definition: check the build meets the new words, a test names the id, or report on the issue that no behaviour is behind it.
+2. Then #74 (S517 r2 polish P2.1 to P2.3, A2.1).
+- Touches: system-one's guard (the binary import check), its tests, `design/TECHNICAL.md`. Interfaces: none changed.
+- Protects: guard (#61), core (#77), else polish. The adversary runs on the guard change.
+- PR body: `Fixes #<n>` for each issue fixed, `Refs #61` (item 2 stays open with #70).
+- Done 2026-12-15 (PR #81, rebase ab270eb3; builder Codex, reviewer Claude, 2 rounds: r1 1/3 (adversary BREACHED 1: resources compared by a bare name), r2 0/0 (adversary HELD, user-sim ACCEPTED); about 1 h from dispatch to merge). Digest: the binary import guard now checks the instance types behind each allowed import, resources by owning interface and name, and refuses a same-named import of another type, naming the import and member; F-KEY-1 pinned; S517 polish done. #61 item 2 stays with #70.
