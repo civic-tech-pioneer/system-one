@@ -1,6 +1,7 @@
 """F-KEY-1: the declared and compiled imports stay within the gateway path."""
 import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -11,6 +12,24 @@ from test_adv_S505 import component_with
 class ImportGuardTests(unittest.TestCase):
     def test_ac1_uses_built_component(self):
         preview_judge.assert_component_imports(os.path.join(preview_judge.ROOT, 'logic.wasm'))
+
+    def test_ac1_f_key_1_rejects_allowed_name_with_wrong_instance_type(self):
+        original = os.path.join(preview_judge.ROOT, 'logic.wasm')
+        wat = subprocess.run(['wasm-tools', 'print', original], text=True,
+                             capture_output=True, check=True).stdout
+        old = '(field "method" string)'
+        self.assertEqual(wat.count(old), 1)
+        with tempfile.TemporaryDirectory() as tmp:
+            component = os.path.join(tmp, 'wrong-type.wasm')
+            subprocess.run(['wasm-tools', 'parse', '-', '-o', component],
+                           input=wat.replace(old, '(field "method" u8)', 1),
+                           text=True, capture_output=True, check=True)
+            # The allowed import names are unchanged; only the gateway instance type differs.
+            self.assertEqual(preview_judge.top_level_imports(
+                preview_judge.wasm_tools('print', component)),
+                preview_judge.top_level_imports(wat))
+            with self.assertRaisesRegex(AssertionError, 'mods:gateway/send@0.1.0'):
+                preview_judge.assert_component_imports(component)
 
     def test_ac2_rejects_resolved_include(self):
         with tempfile.TemporaryDirectory() as tmp:
