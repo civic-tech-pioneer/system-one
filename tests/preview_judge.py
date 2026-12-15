@@ -117,16 +117,24 @@ def top_level_imports(wat):
 
 def interface_types(graph, name):
     """Resolve an imported interface to a structural, index-independent signature."""
-    package_name, interface_name = name.rsplit('/', 1)
-    package_name = package_name.rsplit('@', 1)[0] + '@' + interface_name.rsplit('@', 1)[1]
-    interface_name = interface_name.split('@', 1)[0]
-    package = next(p for p in graph['packages'] if p['name'] == package_name)
+    match = re.fullmatch(r'([^/]+)/([^@]+)@([^@]+)', name)
+    assert match, f'unrecognized component import name: {name}'
+    namespace, interface_name, version = match.groups()
+    package_name = f'{namespace}@{version}'
+    package = next((p for p in graph['packages'] if p['name'] == package_name), None)
+    assert package is not None, f'missing component import package: {name}'
+    assert interface_name in package['interfaces'], f'missing component import interface: {name}'
     interface = graph['interfaces'][package['interfaces'][interface_name]]
 
     def type_of(ref):
         if not isinstance(ref, int):
             return ref
         kind = graph['types'][ref]['kind']
+        if kind == 'resource':
+            resource = graph['types'][ref]
+            owner = graph['interfaces'][resource['owner']['interface']]
+            owner_package = graph['packages'][owner['package']]['name']
+            return ('resource', owner_package, owner['name'], resource['name'])
         if isinstance(kind, str):
             return kind
         tag, value = next(iter(kind.items()))
@@ -144,17 +152,24 @@ def interface_types(graph, name):
         if tag == 'record':
             return (tag, tuple((f['name'], type_of(f['type'])) for f in value['fields']))
         if tag in ('enum', 'flags'):
-            return (tag, tuple(c['name'] for c in value['cases']))
+            members = value['cases'] if tag == 'enum' else value['flags']
+            return (tag, tuple(c['name'] for c in members))
         if tag == 'variant':
             return (tag, tuple((c['name'], type_of(c['type'])) for c in value['cases']))
         raise AssertionError(f'unrecognized import type: {tag}')
 
+    def function_kind(kind):
+        if isinstance(kind, str):
+            return kind
+        tag, resource = next(iter(kind.items()))
+        return (tag, type_of(resource))
+
     return (
-        tuple(sorted((name, type_of(ref)) for name, ref in interface['types'].items())),
-        tuple(sorted((name, func['kind'],
-                      tuple((p['name'], type_of(p['type'])) for p in func['params']),
-                      type_of(func.get('result')))
-                     for name, func in interface['functions'].items())),
+        {member: type_of(ref) for member, ref in interface['types'].items()},
+        {member: (function_kind(func['kind']),
+                  tuple((p['name'], type_of(p['type'])) for p in func['params']),
+                  type_of(func.get('result')))
+         for member, func in interface['functions'].items()},
     )
 
 
@@ -166,10 +181,16 @@ def assert_component_imports(component):
     built = json.loads(wasm_tools('component', 'wit', '--json', component))
     expected = json.loads(wasm_tools('component', 'wit', '--json', os.path.join(ROOT, 'wit')))
     for name in sorted(ALLOWED_IMPORTS):
-        actual_types, actual_funcs = interface_types(built, name)
-        expected_types, expected_funcs = interface_types(expected, name)
-        assert set(actual_types) <= set(expected_types) and set(actual_funcs) <= set(expected_funcs), (
-            f'binary component import type differs: {name}')
+        try:
+            actual_types, actual_funcs = interface_types(built, name)
+            expected_types, expected_funcs = interface_types(expected, name)
+            for kind, actual, allowed in (('type', actual_types, expected_types),
+                                          ('function', actual_funcs, expected_funcs)):
+                for member, signature in actual.items():
+                    assert allowed.get(member) == signature, (
+                        f'binary component import type differs: {name}.{member} ({kind})')
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            raise AssertionError(f'unrecognized binary component import type: {name}') from exc
 
 
 def serve(folder=ROOT):
