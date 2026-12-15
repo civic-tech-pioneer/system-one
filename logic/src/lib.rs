@@ -153,7 +153,7 @@ mod tests {
         assert!(!world.contains("watane:host/manage"));
     }
     #[test]
-    fn ac1_c12_request_targets_jev_without_credential_headers() {
+    fn f_key_1_ac1_c12_request_targets_jev_without_credential_headers() {
         let request = gateway_request("{\"model\":\"jev-latest\"}".into());
         assert_eq!(request.method, "POST");
         assert_eq!(request.url, "https://api.jev.ai/v1/systemone");
