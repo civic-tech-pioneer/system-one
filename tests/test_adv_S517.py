@@ -9,7 +9,7 @@ import preview_judge
 
 
 class AdvS517(unittest.TestCase):
-    def test_adv_S517_resolve_failure_reads_as_guard_verdict(self):
+    def test_adv_S517_resolve_failure_is_not_guard_verdict(self):
         with tempfile.TemporaryDirectory() as tmp:
             shutil.copy2(os.path.join(preview_judge.ROOT, 'mod.toml'), tmp)
             shutil.copytree(os.path.join(preview_judge.ROOT, 'fake', 'wit'),
@@ -30,5 +30,6 @@ class AdvS517(unittest.TestCase):
             with patch.object(preview_judge, 'ROOT', tmp), \
                  patch.object(preview_judge, 'assert_declared_imports'), \
                  patch.object(preview_judge, 'assert_component_imports'):
-                with self.assertRaises(preview_judge.WasmToolsError):
+                with self.assertRaises(preview_judge.WasmToolsError) as raised:
                     preview_judge.manifests()
+                self.assertNotIsInstance(raised.exception, AssertionError)
