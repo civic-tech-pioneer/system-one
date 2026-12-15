@@ -109,11 +109,12 @@ Realises: F-KEY-1, F-GRANT-1, F-JDG-2, F-JDG-4, F-JDG-5, F-SEE-1
 - **The key.** The gateway adds the credential. The real mod imports only
   `mods:gateway/send@0.1.0` for Jev and imports nothing that reads a credential
   (`logic/src/jev.rs`, `logic/src/lib.rs`, `wit/`, `mod.toml`, `deps.json`).
-  The preview's binary import guard compares import names, not instance types:
-  the host component linker type-checks each import at instantiation. The fake's
+  The preview's binary import guard checks the imported instance types. The fake's
   no-gateway check in `manifests()` reads its resolved WIT world, including any included
-  worlds, rather than `logic.wasm`; it relies on watane-dev's build-import rule of
-  exactly one world and the `build.imports` check.
+  worlds, rather than `logic.wasm`. R-S510.1: this relies on watane-dev's build-import
+  rule of exactly one world and the `build.imports` check. The fake guard reads the
+  `mods:system-one@0.1.0` package's `system-one` world; it assumes the fake keeps that
+  identity (A2.1).
   `tests/preview_judge.py` checks the real mod's effective `mod.toml` request scope and
   declared and built imports against this boundary.
   Watane is assumed to give the mod an empty environment and no preopened folders.

@@ -45,6 +45,7 @@ DECLARED_IMPORTS = {
 class WasmToolsError(RuntimeError):
     """The WIT tool failed before an import-guard verdict could be reached."""
 
+
 def wasm_tools(*args):
     try:
         version = subprocess.run(['wasm-tools', '--version'], capture_output=True,
@@ -114,11 +115,61 @@ def top_level_imports(wat):
     return names
 
 
+def interface_types(graph, name):
+    """Resolve an imported interface to a structural, index-independent signature."""
+    package_name, interface_name = name.rsplit('/', 1)
+    package_name = package_name.rsplit('@', 1)[0] + '@' + interface_name.rsplit('@', 1)[1]
+    interface_name = interface_name.split('@', 1)[0]
+    package = next(p for p in graph['packages'] if p['name'] == package_name)
+    interface = graph['interfaces'][package['interfaces'][interface_name]]
+
+    def type_of(ref):
+        if not isinstance(ref, int):
+            return ref
+        kind = graph['types'][ref]['kind']
+        if isinstance(kind, str):
+            return kind
+        tag, value = next(iter(kind.items()))
+        if tag == 'type':
+            return type_of(value)
+        if tag in ('list', 'option', 'future', 'stream'):
+            return (tag, type_of(value))
+        if tag == 'handle':
+            direction, target = next(iter(value.items()))
+            return (tag, direction, type_of(target))
+        if tag == 'result':
+            return (tag, type_of(value['ok']), type_of(value['err']))
+        if tag == 'tuple':
+            return (tag, tuple(type_of(t) for t in value['types']))
+        if tag == 'record':
+            return (tag, tuple((f['name'], type_of(f['type'])) for f in value['fields']))
+        if tag in ('enum', 'flags'):
+            return (tag, tuple(c['name'] for c in value['cases']))
+        if tag == 'variant':
+            return (tag, tuple((c['name'], type_of(c['type'])) for c in value['cases']))
+        raise AssertionError(f'unrecognized import type: {tag}')
+
+    return (
+        tuple(sorted((name, type_of(ref)) for name, ref in interface['types'].items())),
+        tuple(sorted((name, func['kind'],
+                      tuple((p['name'], type_of(p['type'])) for p in func['params']),
+                      type_of(func.get('result')))
+                     for name, func in interface['functions'].items())),
+    )
+
+
 def assert_component_imports(component):
     imports = component_imports(wasm_tools('component', 'wit', component))
     require_imports(imports, ALLOWED_IMPORTS, 'decoded component')
     binary_imports = top_level_imports(wasm_tools('print', component))
     require_imports(binary_imports, ALLOWED_IMPORTS, 'binary component')
+    built = json.loads(wasm_tools('component', 'wit', '--json', component))
+    expected = json.loads(wasm_tools('component', 'wit', '--json', os.path.join(ROOT, 'wit')))
+    for name in sorted(ALLOWED_IMPORTS):
+        actual_types, actual_funcs = interface_types(built, name)
+        expected_types, expected_funcs = interface_types(expected, name)
+        assert set(actual_types) <= set(expected_types) and set(actual_funcs) <= set(expected_funcs), (
+            f'binary component import type differs: {name}')
 
 
 def serve(folder=ROOT):
