@@ -4,6 +4,15 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 
 ## In flight
 
+### S551: system-one upkeep (#61, #77, #74)
+Upkeep lane. Sketched 2026-12-15 by Deputy Scissors, without a spec-check (upkeep: each item is its issue's own check). Builder Codex, reviewer Claude.
+1. Core first: #61 item (1): the binary import guard must check the instance types behind a mod's imports, not only their names, with an adversary-style test that a renamed import of the wrong type is refused. Item (2), the gateway publisher pin, stays with #70 (waits for a gateway release). Then #77: F-KEY-1's changed definition: check the build meets the new words, a test names the id, or report on the issue that no behaviour is behind it.
+2. Then #74 (S517 r2 polish P2.1 to P2.3, A2.1).
+- Touches: system-one's guard (the binary import check), its tests, `design/TECHNICAL.md`. Interfaces: none changed.
+- Protects: guard (#61), core (#77), else polish. The adversary runs on the guard change.
+- PR body: `Fixes #<n>` for each issue fixed, `Refs #61` (item 2 stays open with #70).
+
+
 ## Sketched
 
 ## Done
@@ -11,6 +20,8 @@ Kept by the deputy (`/deputy`). The factory's process: `.claude/factory/README.m
 - S475 (upkeep, S472 polish): done 2026-12-12 (system-one#53, ac738fce). A sent model failure left unrecorded fails recorded-failures.json at step 33 (F-JDG-6); limit.json names F-JDG-5; R-fake.1/.2 recorded. Fixes #51. Builder Codex, reviewer Claude; r1 0/4 approve (user-sim ACCEPTED). About 1 h in flight. Polish: #54.
 
 ## Deputy decisions
+
+- 2026-12-15 Scissors: #61 item (1) is built (S551), not recorded as Not protected: a guard that checks names only is weaker than the vision promises; item (2) waits on #70.
 - 2026-12-14 (Deputy Rock) S517 r2: A2.1 accepted (fake guard assumes the fake keeps the mods:system-one@0.1.0 identity; older S510 code); TECHNICAL 4 line via #74. Undo: #74.
 - 2026-12-14 (Deputy Paper) S510 merged on r1 approve 0/4 (adversary HELD, user-sim ACCEPTED; outcome 2 moved to #70). Accepted R-S510.1 (manifests() reads the resolved fake WIT, not logic.wasm; relies on watane-dev's one-world build-import rule; no attacker path today); its TECHNICAL 4 line goes with the polish in #71.
 - 2026-12-14 (Deputy Rock) security: #61 part 1 (S505 r2 adversary): the binary import guard checks import names, not instance types; recorded as a TECHNICAL 4 line, not built. Test: (1) live data: no, a name bound to another type fails the host linker's type check at instantiation; (2) boundary: no, no attacker reaches the key, the gateway still adds it; (3) undo: no, one doc line. Undo: delete the line, build a type check. #61 part 2 (no publisher pin for mods:gateway) is built in S510, not accepted.
