@@ -24,7 +24,7 @@ fn problem(cause: &str) {
 fn gateway_request(body: String) -> send::Request {
     send::Request {
         method: "POST".into(),
-        url: "https://api.jev.ai/v1/systemone".into(),
+        url: "https://api.typesafe.ai/v1/systemone".into(),
         headers: vec![send::Header {
             name: "content-type".into(),
             value: b"application/json".to_vec(),
@@ -156,7 +156,7 @@ mod tests {
     fn f_key_1_ac1_c12_request_targets_jev_without_credential_headers() {
         let request = gateway_request("{\"model\":\"jev-latest\"}".into());
         assert_eq!(request.method, "POST");
-        assert_eq!(request.url, "https://api.jev.ai/v1/systemone");
+        assert_eq!(request.url, "https://api.typesafe.ai/v1/systemone");
         assert_eq!(request.headers.len(), 1);
         assert_eq!(request.headers[0].name, "content-type");
         assert_eq!(request.headers[0].value, b"application/json");
