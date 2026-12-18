@@ -47,3 +47,10 @@ The human, in watane's sync session, on [agentic-harness#282](https://github.com
 The human approved the vision wording on 2026-12-12: “never a key in this mod: the gateway adds
 it”; consumes C12 instead of the host account `judge`. Applied to VISION, F-KEY-1 and TECHNICAL
 2/4. The C8 signature remains unchanged.
+
+## 2026-12-17: Jev host api.typesafe.ai
+
+The human's Mac test of watane 0.1.5 (ST7b) found that `api.jev.ai` has no DNS record: the
+gateway's send failed with upstream-failure. Asked which host System One should call, the human
+picked "api.typesafe.ai (live)" on 2026-12-17. Applied to F-KEY-1, TECHNICAL 2, `mod.toml`'s
+request scope and the request URL; the path `/v1/systemone` and the body are unchanged.

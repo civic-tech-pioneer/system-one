@@ -26,7 +26,7 @@ class ManifestS509(unittest.TestCase):
     def test_ac1_S517_invalid_fake_manifest_names_fake(self):
         with tempfile.TemporaryDirectory() as tmp:
             with open(os.path.join(tmp, 'mod.toml'), 'w') as f:
-                f.write('[request_scopes]\n"mods:gateway/send" = "api.jev.ai"\n')
+                f.write('[request_scopes]\n"mods:gateway/send" = "api.typesafe.ai"\n')
             os.makedirs(os.path.join(tmp, 'fake'))
             with open(os.path.join(tmp, 'fake', 'mod.toml'), 'w') as f:
                 f.write('[broken\n')
@@ -37,25 +37,25 @@ class ManifestS509(unittest.TestCase):
                     preview_judge.manifests()
 
     def test_ac1_exact_scope_passes(self):
-        self.manifests('[request_scopes]\n"mods:gateway/send" = "api.jev.ai"\n')
+        self.manifests('[request_scopes]\n"mods:gateway/send" = "api.typesafe.ai"\n')
 
     def test_ac1_comments_and_spacing_pass(self):
         self.manifests('# judge = true\n# [http]\n[ request_scopes ]\n'
-                       '"mods:gateway/send" = "api.jev.ai"  # exact scope\n')
+                       '"mods:gateway/send" = "api.typesafe.ai"  # exact scope\n')
 
     def test_ac1_duplicate_scope_has_guard_message(self):
         with self.assertRaisesRegex(AssertionError, 'request_scopes'):
-            self.manifests('[request_scopes]\n"mods:gateway/send" = "api.jev.ai"\n'
+            self.manifests('[request_scopes]\n"mods:gateway/send" = "api.typesafe.ai"\n'
                            '"mods:gateway/send" = "other.example"\n')
 
     def test_adv_S505_gateway_scope_widened_behind_comment(self):
         with self.assertRaisesRegex(AssertionError, 'request_scopes'):
             self.manifests('[request_scopes]\n'
-                           '# "mods:gateway/send" = "api.jev.ai"\n'
-                           '"mods:gateway/send" = "api.jev.ai other.example"\n')
+                           '# "mods:gateway/send" = "api.typesafe.ai"\n'
+                           '"mods:gateway/send" = "api.typesafe.ai other.example"\n')
 
     def test_ac2_effective_judge_or_http_is_rejected(self):
-        base = '[request_scopes]\n"mods:gateway/send" = "api.jev.ai"\n'
+        base = '[request_scopes]\n"mods:gateway/send" = "api.typesafe.ai"\n'
         for manifest in ('judge=true\n' + base,
                          base + '\n[ http ]\nallowed = true\n',
                          base + '\n[judge]\nenabled = true\n'):

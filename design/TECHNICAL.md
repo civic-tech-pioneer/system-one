@@ -58,15 +58,15 @@ Realises: F-KEY-1, F-JDG-3, F-MAKE-1, F-SEE-1, F-TRY-1
 The real mod and `fake/` are both `mods:system-one@0.1.0`, share the judge WIT and
 byte-identical `logic/src/lifecycle.rs`, and differ only in their engine. The fake is local,
 scripted, and makes no network call. VISION's `secrets:gateway` send (C12) is built as
-`mods:gateway/send@0.1.0`; the real mod imports it and requests scope `api.jev.ai` in
+`mods:gateway/send@0.1.0`; the real mod imports it and requests scope `api.typesafe.ai` in
 `mod.toml`. Its one C12 `send` call is
-`POST https://api.jev.ai/v1/systemone`, with JSON content type and no credential header. The gateway
+`POST https://api.typesafe.ai/v1/systemone`, with JSON content type and no credential header. The gateway
 adds `jev.key` from the vault under its own grant and route; the Jev mod never reads a key or
 origin. The host enforces the call grant and supplies the approved request scope to the gateway.
 C8's WIT and the scripted System One fake do not depend on the gateway (F-KEY-1, F-MAKE-1).
 The gateway's scripted fake covers the real mod's preview path.
 
-The Jev request is one POST to `https://api.jev.ai/v1/systemone`, content type
+The Jev request is one POST to `https://api.typesafe.ai/v1/systemone`, content type
 `application/json`, with the `jev-latest` model, the claim, optional context, and typed
 basis in `state`, plus a `holds` noul question and one `item_<k>` noul question per basis
 item. The response is at most 64 KiB and must be HTTP 200 JSON with a finite [0, 1]

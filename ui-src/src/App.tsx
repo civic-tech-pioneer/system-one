@@ -7,8 +7,8 @@ type Reply<T> = { ok: T } | { err: string };
 type CallerActivity = { caller: string; recent: number; open: number; 'last-at': number };
 type Overview = { callers: CallerActivity[]; 'last-problem': string | null };
 const problemHint = (problem: string) => problem === 'missing-credential' || problem === 'no-account'
-  ? 'No Jev credential yet. Add jev.key in your vault and a route for api.jev.ai in your gateway.'
-  : problem === 'not-in-scope' ? "Approve the api.jev.ai request scope for System One's gateway call in the app."
+  ? 'No Jev credential yet. Add jev.key in your vault and a route for api.typesafe.ai in your gateway.'
+  : problem === 'not-in-scope' ? "Approve the api.typesafe.ai request scope for System One's gateway call in the app."
   : problem === 'share-full' ? 'This caller\'s share is full. Older requests must expire before it can ask again.'
   : `The last request that failed: ${problem}.`;
 const when = (ms: number) => ms ? new Date(ms).toLocaleString() : '—';

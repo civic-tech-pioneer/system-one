@@ -55,7 +55,7 @@ it('f_key_1_ac4_explains_where_the_key_lives', async () => {
   // The legacy account-backed mod may have left this notice in state.
   const { root } = mount(async () => supports, () => ({ ...quiet, 'last-problem':'no-account' }));
   await vi.waitFor(() => expect(root.textContent).toContain('No Jev credential yet'));
-  expect(root.textContent).toContain('route for api.jev.ai');
+  expect(root.textContent).toContain('route for api.typesafe.ai');
   expect(root.textContent).toContain('Jev');
 });
 it('f_see_1_s453_ac2_explains_a_full_share_refusal', async () => {
@@ -74,5 +74,5 @@ it('regress_S492_page_hint_for_missing_credential', async () => {
 });
 it('f_key_1_explains_unapproved_gateway_scope', async () => {
   const { root } = mount(async () => supports, () => ({ ...quiet, 'last-problem':'not-in-scope' }));
-  await vi.waitFor(() => expect(root.textContent).toContain('Approve the api.jev.ai request scope'));
+  await vi.waitFor(() => expect(root.textContent).toContain('Approve the api.typesafe.ai request scope'));
 });

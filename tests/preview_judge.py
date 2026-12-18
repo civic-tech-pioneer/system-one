@@ -231,8 +231,8 @@ def call(preview, name, args=None, host='system-one'):
 
 
 def gateway_answer(preview, answer):
-    got = call(preview, 'script.put', {'host': 'api.jev.ai', 'answer': answer}, 'gateway')
-    assert got == {'ok': 'set api.jev.ai'}, got
+    got = call(preview, 'script.put', {'host': 'api.typesafe.ai', 'answer': answer}, 'gateway')
+    assert got == {'ok': 'set api.typesafe.ai'}, got
 
 
 def respond(body, status=200):
@@ -385,7 +385,7 @@ def manifests():
             manifest = tomllib.load(f)
     except tomllib.TOMLDecodeError as exc:
         raise AssertionError(f'unexpected request_scopes or invalid mod.toml: {exc}') from exc
-    assert manifest.get('request_scopes') == {'mods:gateway/send': 'api.jev.ai'}, (
+    assert manifest.get('request_scopes') == {'mods:gateway/send': 'api.typesafe.ai'}, (
         f'unexpected request_scopes: {manifest.get("request_scopes")}')
     assert 'judge' not in manifest, 'unexpected judge setting'
     assert 'http' not in manifest, 'unexpected http setting'
